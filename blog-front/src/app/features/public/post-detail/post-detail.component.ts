@@ -101,7 +101,7 @@ import { marked } from 'marked';
                                 [class.best-price]="link.isBestPrice"
                                 (click)="trackClick(link.id)"
                               >
-                                <span class="store-name">{{ link.store?.name || 'Comprar' }}</span>
+                                <span class="store-name">{{ link.store.name || 'Comprar' }}</span>
                                 @if (link.price) {
                                   <span class="price">
                                     @if (link.originalPrice && link.originalPrice > link.price) {
@@ -157,7 +157,7 @@ import { marked } from 'marked';
                                 [class.best-price]="link.isBestPrice"
                                 (click)="trackClick(link.id)"
                               >
-                                <span class="store-name">{{ link.store?.name || 'Ver' }}</span>
+                                <span class="store-name">{{ link.store.name || 'Ver' }}</span>
                                 @if (link.price) {
                                   <span class="price">{{ link.price | currency:'BRL' }}</span>
                                 }

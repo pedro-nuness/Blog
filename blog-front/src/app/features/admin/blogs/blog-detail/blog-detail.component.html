@@ -1,0 +1,127 @@
+<div class="blog-detail-page">
+  <header class="page-header">
+    <div class="header-left">
+      <a routerLink="/admin/blogs" class="back-link">← Voltar</a>
+      @if (blog()) {
+        <h1>{{ blog()!.name }}</h1>
+        <span class="status-badge" [class]="blog()!.status.toLowerCase()">
+          {{ getStatusLabel(blog()!.status) }}
+        </span>
+      } @else {
+        <h1>Carregando...</h1>
+      }
+    </div>
+    @if (blog()) {
+      <button class="btn-delete-header" (click)="deleteBlog()">🗑️ Excluir Blog</button>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="loading">
+      <div class="spinner"></div>
+      <p>Carregando...</p>
+    </div>
+  } @else if (blog()) {
+    <nav class="tabs">
+      <button class="tab" [class.active]="activeTab() === 'settings'" (click)="activeTab.set('settings')">⚙️ Configurações</button>
+      <button class="tab" [class.active]="activeTab() === 'variables'" (click)="activeTab.set('variables')">🎨 Variáveis</button>
+      <button class="tab" [class.active]="activeTab() === 'posts'" (click)="activeTab.set('posts')">📝 Posts</button>
+      <button class="tab" [class.active]="activeTab() === 'products'" (click)="activeTab.set('products')">🛍️ Produtos</button>
+    </nav>
+
+    <div class="tab-content">
+      @if (activeTab() === 'settings') {
+        <app-blog-settings
+          [blog]="blog()!"
+          [form]="blogForm"
+          [saving]="savingSettings()"
+          [error]="settingsError()"
+          [success]="settingsSuccess()"
+          (save)="saveBlog()"
+        />
+      }
+
+      @if (activeTab() === 'variables') {
+        <app-blog-variables
+          [variables]="variables()"
+          [loading]="loadingVariables()"
+          (add)="openVariableModal()"
+          (edit)="openVariableModal($event)"
+          (delete)="deleteVariable($event)"
+        />
+      }
+
+      @if (activeTab() === 'posts') {
+        <app-blog-posts
+          [posts]="posts()"
+          [slug]="slug()"
+          [loading]="loadingPosts()"
+          [pagination]="postsPagination()"
+          [currentPage]="postsCurrentPage()"
+          (add)="openPostModal()"
+          (pageChange)="loadPosts($event)"
+        />
+      }
+
+      @if (activeTab() === 'products') {
+        <app-blog-products
+          [products]="products()"
+          [slug]="slug()"
+          [loading]="loadingProducts()"
+          [pagination]="pagination()"
+          [currentPage]="currentPage()"
+          (add)="openProductModal()"
+          (pageChange)="loadProducts($event)"
+        />
+      }
+    </div>
+  }
+
+  <!-- Variable Modal -->
+  @if (showVariableModal()) {
+    <app-variable-modal
+      [form]="variableForm"
+      [editing]="editingVariable()"
+      [saving]="savingVariable()"
+      [error]="variableError()"
+      [initialType]="variableType()"
+      (close)="closeVariableModal()"
+      (save)="saveVariable()"
+    />
+  }
+
+  <!-- Product Modal -->
+  @if (showProductModal()) {
+    <app-product-modal
+      [form]="productForm"
+      [saving]="savingProduct()"
+      [error]="productError()"
+      [imagePreview]="imagePreview()"
+      (close)="closeProductModal()"
+      (save)="saveProduct()"
+      (imageSelected)="onImageSelected($event)"
+      (removeImage)="removeImage()"
+    />
+  }
+
+  <!-- Post Modal -->
+  @if (showPostModal()) {
+    <app-post-modal
+      [form]="postForm"
+      [saving]="savingPost()"
+      [error]="postError()"
+      (close)="closePostModal()"
+      (save)="savePost()"
+    />
+  }
+
+  <!-- Delete Blog Modal -->
+  @if (showDeleteModal()) {
+    <app-delete-blog-modal
+      [blog]="blog()"
+      [deleting]="deleting()"
+      (close)="showDeleteModal.set(false)"
+      (confirm)="confirmDeleteBlog()"
+    />
+  }
+</div>

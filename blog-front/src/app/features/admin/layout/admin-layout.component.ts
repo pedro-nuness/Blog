@@ -19,14 +19,6 @@ import { AuthService } from '../../../core/services';
             <span class="icon">🏠</span>
             Dashboard
           </a>
-          <a routerLink="/admin/posts" routerLinkActive="active">
-            <span class="icon">📄</span>
-            Posts
-          </a>
-          <a routerLink="/admin/products" routerLinkActive="active">
-            <span class="icon">🛍️</span>
-            Produtos
-          </a>
           @if (authService.isSuperAdmin()) {
             <a routerLink="/admin/blogs" routerLinkActive="active">
               <span class="icon">🌐</span>

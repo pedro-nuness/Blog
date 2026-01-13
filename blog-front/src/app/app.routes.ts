@@ -90,11 +90,19 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'blogs/:slug/edit',
+        path: 'blogs/:slug',
         canActivate: [superAdminGuard],
         loadComponent: () =>
-          import('./features/admin/blogs/blog-form/blog-form.component').then(
-            (m) => m.BlogFormComponent
+          import('./features/admin/blogs/blog-detail/blog-detail.component').then(
+            (m) => m.BlogDetailComponent
+          ),
+      },
+      {
+        path: 'blogs/:slug/products/:productId',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/blogs/product-detail/product-detail.component').then(
+            (m) => m.ProductDetailComponent
           ),
       },
       {
