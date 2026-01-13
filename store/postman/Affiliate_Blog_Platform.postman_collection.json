@@ -1,0 +1,1028 @@
+{
+  "info": {
+    "_postman_id": "affiliate-blog-platform-api",
+    "name": "Affiliate Blog Platform API",
+    "description": "Complete API collection for the Affiliate Blog Platform - SaaS Multi-tenant system for managing affiliate marketing blogs.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "blogSlug",
+      "value": "beleza-pro",
+      "type": "string"
+    },
+    {
+      "key": "blogId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postSlug",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "fileId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "variableId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', jsonData.accessToken);",
+                  "    console.log('Token saved successfully');",
+                  "}",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response has accessToken', function () {",
+                  "    pm.expect(jsonData).to.have.property('accessToken');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@affiliateblog.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "auth", "login"]
+            },
+            "description": "Authenticate with admin credentials. The token will be automatically saved for subsequent requests."
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Editor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', jsonData.accessToken);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"editor@affiliateblog.com\",\n  \"password\": \"editor123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "auth", "login"]
+            },
+            "description": "Authenticate with editor credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"securePassword123\",\n  \"fullName\": \"New User\",\n  \"role\": \"EDITOR\",\n  \"assignedBlogIds\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "auth", "register"]
+            },
+            "description": "Register a new user (requires SUPER_ADMIN role)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📝 Blogs",
+      "item": [
+        {
+          "name": "Create Blog",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('blogId', jsonData.id);",
+                  "    pm.collectionVariables.set('blogSlug', jsonData.slug);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"tech-reviews-br\",\n  \"name\": \"Tech Reviews Brasil\",\n  \"baseUrl\": \"https://techreviews.com.br\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs"]
+            },
+            "description": "Create a new blog (tenant). Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "List All Blogs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is an array', function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs"]
+            },
+            "description": "List all blogs in the system."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Blog by Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}"]
+            },
+            "description": "Get a specific blog by its slug."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Blog",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tech Reviews Brasil - Updated\",\n  \"baseUrl\": \"https://new-techreviews.com.br\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}"]
+            },
+            "description": "Update blog details. Status can be: ACTIVE, INACTIVE, SUSPENDED. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Theme Config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headerStyle\": \"centered\",\n  \"footerStyle\": \"full\",\n  \"showSocialLinks\": true,\n  \"primaryButtonStyle\": \"rounded\",\n  \"cardShadow\": \"lg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/theme",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "theme"]
+            },
+            "description": "Update the compiled theme configuration (JSONB) for a blog. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Blog",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}"]
+            },
+            "description": "Delete a blog. This will cascade delete all related posts and variables. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🎨 Variables (Theme Engine)",
+      "item": [
+        {
+          "name": "Get Global Variables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables/global",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables", "global"]
+            },
+            "description": "List only global variables."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Blog Variables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables/blog/{{blogId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables", "blog", "{{blogId}}"]
+            },
+            "description": "List variables specific to a blog by its UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create/Update Variable",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('variableId', jsonData.id);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"primary_color\",\n  \"value\": \"#3B82F6\",\n  \"scope\": \"GLOBAL\",\n  \"description\": \"Primary color for the theme\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables"]
+            },
+            "description": "Create or update a single variable. For blog-specific variables, include blogId in the request body. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Create/Update Blog Variable (Override)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"primary_color\",\n  \"value\": \"#10B981\",\n  \"scope\": \"BLOG\",\n  \"blogId\": \"{{blogId}}\",\n  \"description\": \"Blog-specific primary color override\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables"]
+            },
+            "description": "Create or update a blog-specific variable that overrides the global value. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Batch Update Variables",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"key\": \"primary_color\",\n    \"value\": \"#3B82F6\",\n    \"scope\": \"GLOBAL\",\n    \"description\": \"Primary color\"\n  },\n  {\n    \"key\": \"secondary_color\",\n    \"value\": \"#F59E0B\",\n    \"scope\": \"GLOBAL\",\n    \"description\": \"Secondary color\"\n  },\n  {\n    \"key\": \"font_family\",\n    \"value\": \"Inter\",\n    \"scope\": \"GLOBAL\",\n    \"description\": \"Main font family\"\n  }\n]"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables/batch",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables", "batch"]
+            },
+            "description": "Create or update multiple variables at once. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Variable",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/variables/{{variableId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "variables", "{{variableId}}"]
+            },
+            "description": "Delete a variable by its UUID. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📄 Posts",
+      "item": [
+        {
+          "name": "Create Post",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.slug) {",
+                  "    pm.collectionVariables.set('postSlug', jsonData.slug);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Top 10 Melhores Smartphones de 2026\",\n  \"slug\": \"top-10-melhores-smartphones-2026\",\n  \"content\": \"# Top 10 Smartphones\\n\\nConfira nossa lista completa dos melhores smartphones de 2026...\\n\\n## 1. iPhone 18 Pro\\n\\nO novo iPhone traz recursos incríveis...\\n\\n## 2. Samsung Galaxy S26\\n\\nA Samsung mais uma vez inova...\",\n  \"excerpt\": \"Descubra os melhores smartphones de 2026 com análises detalhadas e comparativos de preço.\",\n  \"status\": \"DRAFT\",\n  \"seoMetadata\": {\n    \"metaTitle\": \"Top 10 Melhores Smartphones 2026 | Tech Reviews Brasil\",\n    \"metaDescription\": \"Guia completo dos melhores smartphones de 2026. Comparamos preços, recursos e performance.\",\n    \"keywords\": [\"smartphones\", \"celular\", \"2026\", \"iPhone\", \"Samsung\"],\n    \"ogImage\": \"https://example.com/og-image.jpg\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts"]
+            },
+            "description": "Create a new post for a blog. Status can be: DRAFT, SCHEDULED, PUBLISHED."
+          },
+          "response": []
+        },
+        {
+          "name": "List Blog Posts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts?page=0&size=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List all posts for a blog with pagination (including drafts)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Post by Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts/{{postSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts", "{{postSlug}}"]
+            },
+            "description": "Get a specific post by its slug (including drafts)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Post",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Top 10 Melhores Smartphones de 2026 (Atualizado!)\",\n  \"content\": \"# Top 10 Smartphones - Edição Atualizada\\n\\nNova versão com mais modelos...\\n\\n## 1. iPhone 18 Pro Max\\n\\nO novo iPhone Pro Max lidera nossa lista...\",\n  \"excerpt\": \"Lista atualizada dos melhores smartphones de 2026.\",\n  \"status\": \"PUBLISHED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts/{{postSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts", "{{postSlug}}"]
+            },
+            "description": "Update a post by its slug. Setting status to PUBLISHED will set publishedAt automatically."
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Post",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts/{{postSlug}}/publish",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts", "{{postSlug}}", "publish"]
+            },
+            "description": "Publish a draft post immediately."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/blogs/{{blogSlug}}/posts/{{postSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "blogs", "{{blogSlug}}", "posts", "{{postSlug}}"]
+            },
+            "description": "Delete a post by its slug."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "📁 Files",
+      "item": [
+        {
+          "name": "Upload File",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('fileId', jsonData.id);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "/path/to/your/image.jpg"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/files",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "files"]
+            },
+            "description": "Upload a file (images, videos, PDFs). Files are deduplicated by SHA-256 hash."
+          },
+          "response": []
+        },
+        {
+          "name": "Get File Metadata",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/files/{{fileId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "files", "{{fileId}}"]
+            },
+            "description": "Get metadata for a specific file by its UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Download File (Public)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/files/{{fileId}}/download",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "files", "{{fileId}}", "download"]
+            },
+            "description": "Download a file. This endpoint is public (no auth required). Supports Range requests for video streaming."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete File",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/files/{{fileId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "files", "{{fileId}}"]
+            },
+            "description": "Delete a file by its UUID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "👥 Users",
+      "item": [
+        {
+          "name": "Create User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('userId', jsonData.id);",
+                  "}",
+                  "",
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"neweditor@example.com\",\n  \"password\": \"securePassword123\",\n  \"fullName\": \"João Silva\",\n  \"role\": \"EDITOR\",\n  \"assignedBlogIds\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users"]
+            },
+            "description": "Create a new user. Role can be: SUPER_ADMIN, EDITOR. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "List All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users"]
+            },
+            "description": "List all users in the system. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}"]
+            },
+            "description": "Get a specific user by UUID. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Assign Blogs to User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"{{blogId}}\"\n]"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}/blogs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}", "blogs"]
+            },
+            "description": "Assign blogs to a user. The user will only be able to manage these blogs. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}/deactivate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}", "deactivate"]
+            },
+            "description": "Deactivate a user (soft delete). Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Activate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}/activate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}", "activate"]
+            },
+            "description": "Activate a user account. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Reactivate User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}/reactivate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}", "reactivate"]
+            },
+            "description": "Reactivate a previously deactivated user. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Permanent)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/v1/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "admin", "v1", "users", "{{userId}}"]
+            },
+            "description": "Permanently delete a user account. Requires SUPER_ADMIN role."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🌐 Public API",
+      "item": [
+        {
+          "name": "Get Blog Config (with merged variables)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/v1/config/{{blogSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "public", "v1", "config", "{{blogSlug}}"]
+            },
+            "description": "Get the public configuration for a blog, including merged variables (global + blog-specific overrides). This is the main endpoint for frontends to fetch theme configuration. Cached for 24 hours."
+          },
+          "response": []
+        },
+        {
+          "name": "List Published Posts",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/v1/posts/{{blogSlug}}?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "public", "v1", "posts", "{{blogSlug}}"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "List published posts for a blog with pagination. Only PUBLISHED posts are returned. Cached for 1 hour."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Post by Slug",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/public/v1/posts/{{blogSlug}}/{{postSlug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "public", "v1", "posts", "{{blogSlug}}", "{{postSlug}}"]
+            },
+            "description": "Get a specific published post by its slug. Cached for 1 hour."
+          },
+          "response": []
+        },
+        {
+          "name": "Track Analytics Event",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blogSlug\": \"{{blogSlug}}\",\n  \"postId\": \"{{postSlug}}\",\n  \"eventType\": \"PAGE_VIEW\",\n  \"referrer\": \"https://google.com\",\n  \"utmParams\": {\n    \"utm_source\": \"google\",\n    \"utm_medium\": \"organic\",\n    \"utm_campaign\": \"seo\"\n  },\n  \"timeOnPage\": 45,\n  \"scrollPercentage\": 75\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/public/v1/analytics/event",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "public", "v1", "analytics", "event"]
+            },
+            "description": "Track an analytics event. Events are buffered in Redis and flushed to PostgreSQL periodically. Event types: PAGE_VIEW, CLICK, SCROLL, TIME_ON_PAGE, CONVERSION."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🏥 Health & Monitoring",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Check application health status."
+          },
+          "response": []
+        },
+        {
+          "name": "Application Info",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/info",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "info"]
+            },
+            "description": "Get application information."
+          },
+          "response": []
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/swagger-ui/index.html",
+              "host": ["{{baseUrl}}"],
+              "path": ["swagger-ui", "index.html"]
+            },
+            "description": "Open Swagger UI for API documentation."
+          },
+          "response": []
+        },
+        {
+          "name": "OpenAPI Spec",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v3", "api-docs"]
+            },
+            "description": "Get OpenAPI 3.0 specification in JSON format."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

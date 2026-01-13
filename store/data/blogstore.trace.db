@@ -1,0 +1,29 @@
+2026-01-13 15:17:01.556222-03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "\000a    create table variables (\000a        id uuid not null,\000a        created_at timestamp(6) with time zone not null,\000a        description varchar(500),\000a        [*]key varchar(100) not null,\000a        scope enum ('BLOG','GLOBAL') not null,\000a        updated_at timestamp(6) with time zone not null,\000a        value TEXT not null,\000a        blog_id uuid,\000a        primary key (id)\000a    )"; expected "identifier"; SQL statement:
+
+    create table variables (
+        id uuid not null,
+        created_at timestamp(6) with time zone not null,
+        description varchar(500),
+        key varchar(100) not null,
+        scope enum ('BLOG','GLOBAL') not null,
+        updated_at timestamp(6) with time zone not null,
+        value TEXT not null,
+        blog_id uuid,
+        primary key (id)
+    ) [42001-240]
+2026-01-13 15:17:01.571893-03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "\000a    create index idx_variable_key_scope \000a       on variables ([*]key, scope)"; expected "identifier"; SQL statement:
+
+    create index idx_variable_key_scope 
+       on variables (key, scope) [42001-240]
+2026-01-13 15:17:01.574276-03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Table "VARIABLES" not found; SQL statement:
+
+    create index idx_variable_blog 
+       on variables (blo [42102-240]
+2026-01-13 15:17:01.576266-03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLSyntaxErrorException: Syntax error in SQL statement "\000a    alter table if exists variables \000a       add constraint uk_variable_key_blog unique ([*]key, blog_id)"; expected "identifier"; SQL statement:
+
+    alter table if exists variables 
+       add constraint uk_variable_key_blog unique (key, blog_id) [42001-240]

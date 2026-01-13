@@ -1,0 +1,1533 @@
+import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { AdminApiService } from '../../../../core/services';
+import { PostResponse, CreatePostRequest, UpdatePostRequest, PostProductResponse, ProductResponse, AddProductToPostRequest } from '../../../../core/models';
+import { environment } from '../../../../../environments/environment';
+import { marked } from 'marked';
+import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
+
+@Component({
+  selector: 'app-post-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+  template: `
+    <div class="post-form-page">
+      <header class="page-header">
+        <div>
+          <a routerLink="/admin/posts" class="back-link">← Voltar</a>
+          <h1>{{ isEditing() ? 'Editar Post' : 'Novo Post' }}</h1>
+        </div>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-layout">
+          <div class="form-main">
+            <div class="form-card">
+              <div class="form-group">
+                <label for="title">Título *</label>
+                <input
+                  type="text"
+                  id="title"
+                  formControlName="title"
+                  placeholder="Digite o título do post"
+                  (input)="generateSlug()"
+                />
+                @if (isFieldInvalid('title')) {
+                  <span class="error">Título é obrigatório (mín. 3 caracteres)</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="slug">Slug *</label>
+                <div class="slug-input">
+                  <span class="slug-prefix">/</span>
+                  <input
+                    type="text"
+                    id="slug"
+                    formControlName="slug"
+                    placeholder="url-do-post"
+                  />
+                </div>
+                @if (isFieldInvalid('slug')) {
+                  <span class="error">Slug inválido (apenas letras minúsculas, números e hífens)</span>
+                }
+              </div>
+
+              <div class="form-group content-editor">
+                <label>Conteúdo * <span class="markdown-hint">Suporta Markdown</span></label>
+                
+                <div class="editor-tabs">
+                  <button 
+                    type="button" 
+                    class="tab" 
+                    [class.active]="activeTab() === 'write'"
+                    (click)="activeTab.set('write')"
+                  >
+                    ✏️ Escrever
+                  </button>
+                  <button 
+                    type="button" 
+                    class="tab" 
+                    [class.active]="activeTab() === 'preview'"
+                    (click)="activeTab.set('preview')"
+                  >
+                    👁️ Preview
+                  </button>
+                </div>
+
+                <div class="editor-container">
+                  @if (activeTab() === 'write') {
+                    <textarea
+                      id="content"
+                      formControlName="content"
+                      rows="20"
+                      placeholder="Escreva o conteúdo do post em Markdown...
+
+# Título
+## Subtítulo
+
+Parágrafo com **negrito** e *itálico*.
+
+- Item de lista
+- Outro item
+
+\`\`\`javascript
+const code = 'exemplo';
+\`\`\`
+
+[Link](https://exemplo.com)
+"
+                    ></textarea>
+                  } @else {
+                    <div class="preview-container markdown-body">
+                      @if (form.get('content')?.value) {
+                        <div [innerHTML]="renderedPreview()"></div>
+                      } @else {
+                        <p class="preview-empty">Nada para visualizar ainda...</p>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (isFieldInvalid('content')) {
+                  <span class="error">Conteúdo é obrigatório</span>
+                }
+              </div>
+
+              <div class="form-group">
+                <label for="excerpt">Resumo</label>
+                <textarea
+                  id="excerpt"
+                  formControlName="excerpt"
+                  rows="3"
+                  placeholder="Um breve resumo do post para exibição em listagens..."
+                ></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-sidebar">
+            <div class="form-card">
+              <h3>Publicação</h3>
+
+              @if (isEditing()) {
+                <div class="form-group">
+                  <label for="status">Status</label>
+                  <select id="status" formControlName="status" class="status-select">
+                    <option value="DRAFT">📝 Rascunho</option>
+                    <option value="PUBLISHED">✅ Publicado</option>
+                    <option value="SCHEDULED">📅 Agendado</option>
+                    <option value="ARCHIVED">📦 Arquivado</option>
+                  </select>
+                </div>
+              }
+
+              <div class="form-group">
+                <label for="publishedAt">Data de Publicação</label>
+                <input
+                  type="datetime-local"
+                  id="publishedAt"
+                  formControlName="publishedAt"
+                  [disabled]="true"
+                />
+                <small>Definida automaticamente ao publicar</small>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3>SEO</h3>
+
+              <div class="form-group">
+                <label for="metaTitle">Meta Title</label>
+                <input
+                  type="text"
+                  id="metaTitle"
+                  formControlName="metaTitle"
+                  placeholder="Título para SEO"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="metaDescription">Meta Description</label>
+                <textarea
+                  id="metaDescription"
+                  formControlName="metaDescription"
+                  rows="3"
+                  placeholder="Descrição para SEO"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3>Imagem Destacada</h3>
+              <div class="form-group">
+                <div 
+                  class="image-dropzone"
+                  [class.has-image]="imagePreview() || existingImageUrl()"
+                  [class.dragover]="isDragOver()"
+                  (dragover)="onDragOver($event)"
+                  (dragleave)="onDragLeave($event)"
+                  (drop)="onDrop($event)"
+                  (click)="fileInput.click()"
+                >
+                  @if (imagePreview()) {
+                    <img [src]="imagePreview()" alt="Preview" class="image-preview" />
+                    <button type="button" class="remove-image" (click)="removeImage($event)">
+                      ✕
+                    </button>
+                  } @else if (existingImageUrl()) {
+                    <img [src]="existingImageUrl()" alt="Imagem atual" class="image-preview" />
+                    <button type="button" class="remove-image" (click)="removeImage($event)">
+                      ✕
+                    </button>
+                  } @else {
+                    <div class="dropzone-content">
+                      <span class="icon">📷</span>
+                      <p>Clique ou arraste uma imagem</p>
+                      <small>PNG, JPG, GIF, WebP (máx. 5MB)</small>
+                    </div>
+                  }
+                </div>
+                <input 
+                  type="file" 
+                  #fileInput 
+                  (change)="onFileSelected($event)"
+                  accept="image/*"
+                  style="display: none"
+                />
+                @if (selectedFile()) {
+                  <small class="file-info">📎 {{ selectedFile()?.name }}</small>
+                }
+              </div>
+            </div>
+
+            @if (isEditing()) {
+              <div class="form-card">
+                <h3>Produtos Vinculados</h3>
+                
+                <!-- Lista de produtos vinculados -->
+                @if (postProducts().length > 0) {
+                  <div class="linked-products">
+                    @for (pp of postProducts(); track pp.id) {
+                      <div class="linked-product" [class.featured]="pp.featured">
+                        <div class="product-image">
+                          @if (pp.imageUrl) {
+                            <img [src]="getProductImageUrl(pp)" [alt]="pp.name" />
+                          } @else {
+                            <span class="no-image">📦</span>
+                          }
+                        </div>
+                        <div class="product-info">
+                          <span class="product-name">{{ pp.customTitle || pp.name }}</span>
+                          @if (pp.featured) {
+                            <span class="featured-badge">⭐ Destaque</span>
+                          }
+                          <span class="product-position">Posição: {{ pp.position }}</span>
+                        </div>
+                        <div class="product-actions">
+                          <button type="button" (click)="editPostProduct(pp)" class="btn-edit-small" title="Editar">✏️</button>
+                          <button type="button" (click)="removePostProduct(pp)" class="btn-remove-small" title="Remover">🗑️</button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="no-products">Nenhum produto vinculado ainda.</p>
+                }
+
+                <!-- Adicionar produto -->
+                <div class="add-product-section">
+                  <div class="product-search">
+                    <input
+                      type="text"
+                      placeholder="Buscar produto..."
+                      [value]="productSearchTerm()"
+                      (input)="onProductSearch($event)"
+                    />
+                    @if (searchingProducts()) {
+                      <span class="searching">🔍</span>
+                    }
+                  </div>
+
+                  @if (searchResults().length > 0) {
+                    <div class="search-results">
+                      @for (product of searchResults(); track product.id) {
+                        <div class="search-result" (click)="selectProductToAdd(product)">
+                          <span class="result-name">{{ product.name }}</span>
+                          @if (product.brand) {
+                            <span class="result-brand">{{ product.brand }}</span>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+
+                  @if (selectedProductToAdd()) {
+                    <div class="add-product-form">
+                      <h4>Adicionar: {{ selectedProductToAdd()?.name }}</h4>
+                      <div class="mini-form">
+                        <div class="mini-form-row">
+                          <label>Posição</label>
+                          <input
+                            type="number"
+                            [(ngModel)]="newProductPosition"
+                            min="0"
+                            placeholder="0"
+                          />
+                        </div>
+                        <div class="mini-form-row">
+                          <label>
+                            <input type="checkbox" [(ngModel)]="newProductFeatured" />
+                            Destaque
+                          </label>
+                        </div>
+                        <div class="mini-form-row">
+                          <label>Título personalizado</label>
+                          <input
+                            type="text"
+                            [(ngModel)]="newProductCustomTitle"
+                            [placeholder]="selectedProductToAdd()?.name || ''"
+                          />
+                        </div>
+                        <div class="mini-form-row">
+                          <label>Descrição personalizada</label>
+                          <textarea
+                            [(ngModel)]="newProductCustomDescription"
+                            rows="2"
+                            placeholder="Opcional..."
+                          ></textarea>
+                        </div>
+                        <div class="mini-form-actions">
+                          <button type="button" (click)="cancelAddProduct()" class="btn-cancel-small">Cancelar</button>
+                          <button type="button" (click)="confirmAddProduct()" class="btn-confirm-small" [disabled]="addingProduct()">
+                            {{ addingProduct() ? 'Adicionando...' : 'Adicionar' }}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="form-actions">
+          @if (error()) {
+            <div class="alert alert-error">{{ error() }}</div>
+          }
+          
+          <button type="button" routerLink="/admin/posts" class="btn-cancel">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="saving()" class="btn-save">
+            @if (saving()) {
+              Salvando...
+            } @else {
+              {{ isEditing() ? 'Salvar Alterações' : 'Salvar Rascunho' }}
+            }
+          </button>
+        </div>
+      </form>
+    </div>
+  `,
+  styles: `
+    .post-form-page {
+      padding: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 2rem;
+
+      .back-link {
+        color: #667eea;
+        text-decoration: none;
+        font-size: 0.9rem;
+        display: inline-block;
+        margin-bottom: 0.5rem;
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.75rem;
+        color: #1a1a2e;
+      }
+    }
+
+    .btn-publish {
+      padding: 0.75rem 1.5rem;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: #218838;
+      }
+
+      &:disabled {
+        opacity: 0.7;
+      }
+    }
+
+    .form-layout {
+      display: grid;
+      grid-template-columns: 1fr 350px;
+      gap: 2rem;
+
+      @media (max-width: 1024px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      margin-bottom: 1.5rem;
+
+      h3 {
+        margin: 0 0 1rem;
+        font-size: 1rem;
+        color: #1a1a2e;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #f0f0f0;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #333;
+      }
+
+      input, textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        box-sizing: border-box;
+
+        &:focus {
+          outline: none;
+          border-color: #667eea;
+        }
+      }
+
+      textarea {
+        resize: vertical;
+        min-height: 100px;
+      }
+
+      small {
+        display: block;
+        margin-top: 0.5rem;
+        color: #888;
+        font-size: 0.8rem;
+      }
+
+      .error {
+        display: block;
+        color: #dc3545;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
+      }
+    }
+
+    .content-editor {
+      .markdown-hint {
+        font-size: 0.75rem;
+        font-weight: normal;
+        color: #888;
+        margin-left: 0.5rem;
+      }
+    }
+
+    .editor-tabs {
+      display: flex;
+      gap: 0;
+      border: 1px solid #e0e0e0;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      overflow: hidden;
+      background: #f8f9fa;
+
+      .tab {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: none;
+        background: transparent;
+        font-size: 0.9rem;
+        cursor: pointer;
+        color: #666;
+        transition: all 0.2s;
+
+        &:hover:not(.active) {
+          background: #e9ecef;
+        }
+
+        &.active {
+          background: white;
+          color: #333;
+          font-weight: 500;
+          border-bottom: 2px solid #667eea;
+        }
+      }
+    }
+
+    .editor-container {
+      border: 1px solid #e0e0e0;
+      border-radius: 0 0 8px 8px;
+      overflow: hidden;
+
+      textarea {
+        border: none;
+        border-radius: 0;
+        min-height: 400px;
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        font-size: 0.9rem;
+        line-height: 1.6;
+
+        &:focus {
+          border: none;
+          box-shadow: inset 0 0 0 2px rgba(102, 126, 234, 0.2);
+        }
+      }
+
+      .preview-container {
+        min-height: 400px;
+        padding: 1.5rem;
+        background: white;
+        overflow: auto;
+
+        .preview-empty {
+          color: #888;
+          font-style: italic;
+        }
+      }
+    }
+
+    .markdown-body {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: #333;
+
+      h1, h2, h3, h4, h5, h6 {
+        margin-top: 1.5em;
+        margin-bottom: 0.5em;
+        font-weight: 600;
+        color: #1a1a2e;
+      }
+
+      h1 { font-size: 2em; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+      h2 { font-size: 1.5em; border-bottom: 1px solid #eee; padding-bottom: 0.3em; }
+      h3 { font-size: 1.25em; }
+
+      p { margin: 0 0 1em; }
+
+      a {
+        color: #667eea;
+        text-decoration: none;
+        &:hover { text-decoration: underline; }
+      }
+
+      ul, ol {
+        padding-left: 2em;
+        margin: 0 0 1em;
+      }
+
+      li { margin-bottom: 0.25em; }
+
+      blockquote {
+        margin: 0 0 1em;
+        padding: 0.5em 1em;
+        border-left: 4px solid #667eea;
+        background: #f8f9fa;
+        color: #666;
+      }
+
+      code {
+        font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+        font-size: 0.875em;
+        background: #f6f8fa;
+        padding: 0.2em 0.4em;
+        border-radius: 4px;
+      }
+
+      pre {
+        margin: 0 0 1em;
+        padding: 1em;
+        background: #1e1e1e;
+        border-radius: 8px;
+        overflow-x: auto;
+
+        code {
+          background: none;
+          padding: 0;
+          color: #d4d4d4;
+        }
+      }
+
+      img {
+        max-width: 100%;
+        border-radius: 8px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0 0 1em;
+
+        th, td {
+          border: 1px solid #e0e0e0;
+          padding: 0.5em 1em;
+          text-align: left;
+        }
+
+        th {
+          background: #f8f9fa;
+          font-weight: 600;
+        }
+      }
+
+      hr {
+        border: none;
+        border-top: 1px solid #e0e0e0;
+        margin: 2em 0;
+      }
+    }
+
+    .image-dropzone {
+      border: 2px dashed #e0e0e0;
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fafafa;
+
+      &:hover {
+        border-color: #667eea;
+        background: #f8f9ff;
+      }
+
+      &.dragover {
+        border-color: #667eea;
+        background: #f0f4ff;
+        border-style: solid;
+      }
+
+      &.has-image {
+        padding: 0;
+        border-style: solid;
+        border-color: #e0e0e0;
+
+        &:hover {
+          border-color: #667eea;
+        }
+      }
+
+      .dropzone-content {
+        .icon {
+          font-size: 2.5rem;
+          display: block;
+          margin-bottom: 0.75rem;
+        }
+
+        p {
+          margin: 0 0 0.25rem;
+          color: #333;
+          font-weight: 500;
+        }
+
+        small {
+          color: #888;
+          font-size: 0.8rem;
+        }
+      }
+
+      .image-preview {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 10px;
+      }
+
+      .remove-image {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(0, 0, 0, 0.6);
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+
+        &:hover {
+          background: rgba(220, 53, 69, 0.9);
+        }
+      }
+    }
+
+    .file-info {
+      display: block;
+      margin-top: 0.75rem;
+      color: #28a745;
+      font-size: 0.85rem;
+    }
+
+    .slug-input {
+      display: flex;
+      align-items: center;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      overflow: hidden;
+
+      &:focus-within {
+        border-color: #667eea;
+      }
+
+      .slug-prefix {
+        padding: 0.75rem;
+        background: #f8f9fa;
+        color: #666;
+        border-right: 1px solid #e0e0e0;
+      }
+
+      input {
+        border: none;
+        border-radius: 0;
+
+        &:focus {
+          border: none;
+        }
+      }
+    }
+
+    .status-select {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+
+      &:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid #f0f0f0;
+
+      .alert-error {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        background: #fee;
+        color: #dc3545;
+        border-radius: 8px;
+      }
+
+      .btn-cancel {
+        padding: 0.75rem 1.5rem;
+        background: #f0f0f0;
+        color: #333;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+
+        &:hover {
+          background: #e0e0e0;
+        }
+      }
+
+      .btn-save {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+          opacity: 0.9;
+        }
+
+        &:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+      }
+    }
+
+    /* Produtos Vinculados */
+    .linked-products {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .linked-product {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 1px solid #e0e0e0;
+
+      &.featured {
+        border-color: #ffc107;
+        background: #fffbeb;
+      }
+
+      .product-image {
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        overflow: hidden;
+        background: #e0e0e0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+
+        .no-image {
+          font-size: 1.25rem;
+        }
+      }
+
+      .product-info {
+        flex: 1;
+        min-width: 0;
+
+        .product-name {
+          display: block;
+          font-size: 0.85rem;
+          font-weight: 500;
+          color: #333;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .featured-badge {
+          display: inline-block;
+          font-size: 0.7rem;
+          color: #856404;
+          background: #fff3cd;
+          padding: 0.1rem 0.4rem;
+          border-radius: 4px;
+          margin-right: 0.5rem;
+        }
+
+        .product-position {
+          font-size: 0.75rem;
+          color: #888;
+        }
+      }
+
+      .product-actions {
+        display: flex;
+        gap: 0.25rem;
+
+        button {
+          width: 28px;
+          height: 28px;
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 0.8rem;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .btn-edit-small {
+          background: #e3f2fd;
+          &:hover { background: #bbdefb; }
+        }
+
+        .btn-remove-small {
+          background: #ffebee;
+          &:hover { background: #ffcdd2; }
+        }
+      }
+    }
+
+    .no-products {
+      color: #888;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .add-product-section {
+      .product-search {
+        position: relative;
+
+        input {
+          width: 100%;
+          padding: 0.6rem 2rem 0.6rem 0.75rem;
+          border: 1px solid #e0e0e0;
+          border-radius: 6px;
+          font-size: 0.9rem;
+          box-sizing: border-box;
+
+          &:focus {
+            outline: none;
+            border-color: #667eea;
+          }
+        }
+
+        .searching {
+          position: absolute;
+          right: 0.75rem;
+          top: 50%;
+          transform: translateY(-50%);
+          animation: pulse 1s infinite;
+        }
+      }
+
+      .search-results {
+        margin-top: 0.5rem;
+        background: white;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        max-height: 200px;
+        overflow-y: auto;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+
+        .search-result {
+          padding: 0.6rem 0.75rem;
+          cursor: pointer;
+          border-bottom: 1px solid #f0f0f0;
+          display: flex;
+          flex-direction: column;
+          gap: 0.15rem;
+
+          &:last-child { border-bottom: none; }
+          &:hover { background: #f8f9ff; }
+
+          .result-name {
+            font-size: 0.85rem;
+            color: #333;
+          }
+
+          .result-brand {
+            font-size: 0.75rem;
+            color: #888;
+          }
+        }
+      }
+
+      .add-product-form {
+        margin-top: 1rem;
+        padding: 1rem;
+        background: #f8f9ff;
+        border-radius: 8px;
+        border: 1px solid #e0e0f0;
+
+        h4 {
+          margin: 0 0 0.75rem;
+          font-size: 0.9rem;
+          color: #333;
+        }
+
+        .mini-form {
+          .mini-form-row {
+            margin-bottom: 0.75rem;
+
+            label {
+              display: block;
+              font-size: 0.8rem;
+              color: #666;
+              margin-bottom: 0.25rem;
+            }
+
+            input[type="text"],
+            input[type="number"],
+            textarea {
+              width: 100%;
+              padding: 0.5rem;
+              border: 1px solid #e0e0e0;
+              border-radius: 4px;
+              font-size: 0.85rem;
+              box-sizing: border-box;
+            }
+
+            input[type="checkbox"] {
+              margin-right: 0.5rem;
+            }
+          }
+
+          .mini-form-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+
+            button {
+              padding: 0.5rem 1rem;
+              border: none;
+              border-radius: 4px;
+              font-size: 0.85rem;
+              cursor: pointer;
+            }
+
+            .btn-cancel-small {
+              background: #f0f0f0;
+              color: #333;
+              &:hover { background: #e0e0e0; }
+            }
+
+            .btn-confirm-small {
+              background: #667eea;
+              color: white;
+              &:hover:not(:disabled) { background: #5a6fd6; }
+              &:disabled { opacity: 0.7; cursor: not-allowed; }
+            }
+          }
+        }
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  `,
+})
+export class PostFormComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly adminApi = inject(AdminApiService);
+  private readonly sanitizer = inject(DomSanitizer);
+
+  readonly blogSlug = signal<string>('');
+  readonly isEditing = signal(false);
+  readonly post = signal<PostResponse | null>(null);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly activeTab = signal<'write' | 'preview'>('write');
+  readonly contentForPreview = signal('');
+  readonly selectedFile = signal<File | null>(null);
+  readonly imagePreview = signal<string | null>(null);
+  readonly existingImageUrl = signal<string | null>(null);
+  readonly isDragOver = signal(false);
+
+  // Produtos vinculados
+  readonly postProducts = signal<PostProductResponse[]>([]);
+  readonly searchResults = signal<ProductResponse[]>([]);
+  readonly productSearchTerm = signal('');
+  readonly searchingProducts = signal(false);
+  readonly selectedProductToAdd = signal<ProductResponse | null>(null);
+  readonly addingProduct = signal(false);
+  readonly editingPostProduct = signal<PostProductResponse | null>(null);
+
+  // Campos para adicionar/editar produto
+  newProductPosition = 0;
+  newProductFeatured = false;
+  newProductCustomTitle = '';
+  newProductCustomDescription = '';
+
+  private readonly searchSubject = new Subject<string>();
+
+  readonly form: FormGroup = this.fb.group({
+    title: ['', [Validators.required, Validators.minLength(3)]],
+    slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
+    content: ['', Validators.required],
+    excerpt: [''],
+    status: ['DRAFT'],
+    publishedAt: [''],
+    metaTitle: [''],
+    metaDescription: [''],
+    featuredImageId: [''],
+  });
+
+  readonly renderedPreview = computed<SafeHtml>(() => {
+    const content = this.contentForPreview();
+    if (!content) return '';
+    const html = marked.parse(content, { async: false }) as string;
+    return this.sanitizer.bypassSecurityTrustHtml(html);
+  });
+
+  ngOnInit(): void {
+    // Atualiza o signal quando o conteúdo do formulário muda
+    this.form.get('content')?.valueChanges.subscribe((value) => {
+      this.contentForPreview.set(value || '');
+    });
+
+    // Configura busca de produtos com debounce
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap((term) => {
+        if (!term || term.length < 2) {
+          this.searchingProducts.set(false);
+          return of([]);
+        }
+        this.searchingProducts.set(true);
+        return this.adminApi.getProducts(this.blogSlug(), 0, 10, false, term);
+      })
+    ).subscribe({
+      next: (response) => {
+        this.searchingProducts.set(false);
+        // Filtrar produtos já adicionados
+        const addedIds = this.postProducts().map(p => p.productId);
+        const results = 'content' in response ? response.content : response;
+        this.searchResults.set((results as ProductResponse[]).filter(p => !addedIds.includes(p.id)));
+      },
+      error: () => {
+        this.searchingProducts.set(false);
+        this.searchResults.set([]);
+      }
+    });
+
+    this.route.params.subscribe((params) => {
+      const blogSlugParam = params['blogSlug'];
+      if (blogSlugParam) {
+        this.blogSlug.set(blogSlugParam);
+      }
+      
+      if (params['postSlug']) {
+        this.isEditing.set(true);
+        this.loadPost(this.blogSlug(), params['postSlug']);
+      }
+    });
+  }
+
+  loadPost(blogSlug: string, postSlug: string): void {
+    this.adminApi.getPost(blogSlug, postSlug).subscribe({
+      next: (post) => {
+        this.post.set(post);
+        this.contentForPreview.set(post.content || '');
+        
+        // Se o post já tem uma imagem, mostrar a URL existente
+        if (post.featuredImageId) {
+          this.existingImageUrl.set(`${environment.apiUrl}/api/v1/files/${post.featuredImageId}/download`);
+        }
+        
+        this.form.patchValue({
+          title: post.title,
+          slug: post.slug,
+          content: post.content,
+          excerpt: post.excerpt || '',
+          status: post.status || 'DRAFT',
+          publishedAt: post.publishedAt ? this.formatDateForInput(post.publishedAt) : '',
+          metaTitle: post.seoMetadata?.['title'] || '',
+          metaDescription: post.seoMetadata?.['description'] || '',
+          featuredImageId: post.featuredImageId || '',
+        });
+
+        // Carregar produtos vinculados ao post
+        this.loadPostProducts(blogSlug, postSlug);
+      },
+      error: () => {
+        this.router.navigate(['/admin/posts']);
+      },
+    });
+  }
+
+  loadPostProducts(blogSlug: string, postSlug: string): void {
+    this.adminApi.getPostProducts(blogSlug, postSlug).subscribe({
+      next: (products) => {
+        this.postProducts.set(products);
+      },
+      error: () => {
+        this.postProducts.set([]);
+      }
+    });
+  }
+
+  isFieldInvalid(field: string): boolean {
+    const control = this.form.get(field);
+    return !!control && control.invalid && control.touched;
+  }
+
+  generateSlug(): void {
+    if (!this.isEditing() || !this.form.get('slug')?.value) {
+      const title = this.form.get('title')?.value || '';
+      const slug = title
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .trim();
+      this.form.patchValue({ slug });
+    }
+  }
+
+  formatDateForInput(date: string): string {
+    // Converte UTC para local para exibição no input datetime-local
+    const d = new Date(date);
+    const offset = d.getTimezoneOffset();
+    const local = new Date(d.getTime() - offset * 60000);
+    return local.toISOString().slice(0, 16);
+  }
+
+  // Converte a data do input datetime-local (que é local) para UTC ISO string
+  formatDateForServer(localDateString: string): string {
+    // O input datetime-local retorna "2026-01-13T18:40" sem timezone
+    // new Date() interpreta isso como LOCAL, então precisamos apenas converter para ISO
+    return new Date(localDateString).toISOString();
+  }
+
+  getStatusLabel(status?: string): string {
+    const labels: Record<string, string> = {
+      DRAFT: 'Rascunho',
+      PUBLISHED: 'Publicado',
+      SCHEDULED: 'Agendado',
+      ARCHIVED: 'Arquivado',
+    };
+    return status ? labels[status] || status : '';
+  }
+
+  publish(): void {
+    const post = this.post();
+    if (!post) return;
+
+    if (confirm('Publicar este post agora?')) {
+      this.saving.set(true);
+      this.adminApi.publishPost(post.blogSlug, post.slug).subscribe({
+        next: () => {
+          this.router.navigate(['/admin/posts']);
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(err.error?.message || 'Erro ao publicar post');
+        },
+      });
+    }
+  }
+
+  // Métodos de manipulação de imagem
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(true);
+  }
+
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+
+    const files = event.dataTransfer?.files;
+    if (files && files.length > 0) {
+      this.handleFile(files[0]);
+    }
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.handleFile(input.files[0]);
+    }
+  }
+
+  handleFile(file: File): void {
+    // Validar tipo de arquivo
+    if (!file.type.startsWith('image/')) {
+      this.error.set('Por favor, selecione apenas arquivos de imagem.');
+      return;
+    }
+
+    // Validar tamanho (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      this.error.set('A imagem deve ter no máximo 5MB.');
+      return;
+    }
+
+    this.selectedFile.set(file);
+    this.existingImageUrl.set(null);
+    this.form.patchValue({ featuredImageId: '' });
+
+    // Criar preview local
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.imagePreview.set(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  removeImage(event: Event): void {
+    event.stopPropagation();
+    this.selectedFile.set(null);
+    this.imagePreview.set(null);
+    this.existingImageUrl.set(null);
+    this.form.patchValue({ featuredImageId: '' });
+  }
+
+  onSubmit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.saving.set(true);
+    this.error.set(null);
+
+    // Se há uma nova imagem para upload, fazer primeiro
+    if (this.selectedFile()) {
+      this.adminApi.uploadFile(this.selectedFile()!).subscribe({
+        next: (fileResponse) => {
+          this.form.patchValue({ featuredImageId: fileResponse.fileId });
+          this.savePost();
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(err.error?.message || 'Erro ao fazer upload da imagem');
+        },
+      });
+    } else {
+      this.savePost();
+    }
+  }
+
+  private savePost(): void {
+    const formValue = this.form.value;
+    const seoMetadata: Record<string, unknown> = {};
+    if (formValue.metaTitle) seoMetadata['title'] = formValue.metaTitle;
+    if (formValue.metaDescription) seoMetadata['description'] = formValue.metaDescription;
+
+    if (this.isEditing()) {
+      const request: UpdatePostRequest = {
+        title: formValue.title,
+        slug: formValue.slug,
+        content: formValue.content,
+        excerpt: formValue.excerpt || undefined,
+        status: formValue.status,
+        seoMetadata: Object.keys(seoMetadata).length > 0 ? seoMetadata : undefined,
+        featuredImageId: formValue.featuredImageId || undefined,
+      };
+
+      this.adminApi.updatePost(this.post()!.blogSlug, this.post()!.slug, request).subscribe({
+        next: () => {
+          this.router.navigate(['/admin/posts'], { queryParams: { blog: this.blogSlug() } });
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(err.error?.message || 'Erro ao atualizar post');
+        },
+      });
+    } else {
+      const request: CreatePostRequest = {
+        title: formValue.title,
+        slug: formValue.slug,
+        content: formValue.content,
+        excerpt: formValue.excerpt || undefined,
+        publishedAt: formValue.publishedAt ? new Date(formValue.publishedAt).toISOString() : undefined,
+        seoMetadata: Object.keys(seoMetadata).length > 0 ? seoMetadata : undefined,
+        featuredImageId: formValue.featuredImageId || undefined,
+      };
+
+      this.adminApi.createPost(this.blogSlug(), request).subscribe({
+        next: () => {
+          this.router.navigate(['/admin/posts'], { queryParams: { blog: this.blogSlug() } });
+        },
+        error: (err) => {
+          this.saving.set(false);
+          this.error.set(err.error?.message || 'Erro ao criar post');
+        },
+      });
+    }
+  }
+
+  // ========== Métodos de produtos vinculados ==========
+  
+  getProductImageUrl(product: PostProductResponse): string {
+    if (product.imageId) {
+      return `${environment.apiUrl}/api/v1/files/${product.imageId}/download`;
+    }
+    return product.imageUrl || '';
+  }
+
+  onProductSearch(event: Event): void {
+    const term = (event.target as HTMLInputElement).value;
+    this.productSearchTerm.set(term);
+    this.searchSubject.next(term);
+  }
+
+  selectProductToAdd(product: ProductResponse): void {
+    this.selectedProductToAdd.set(product);
+    this.searchResults.set([]);
+    this.productSearchTerm.set('');
+    this.newProductPosition = this.postProducts().length;
+    this.newProductFeatured = false;
+    this.newProductCustomTitle = '';
+    this.newProductCustomDescription = '';
+  }
+
+  cancelAddProduct(): void {
+    this.selectedProductToAdd.set(null);
+    this.newProductPosition = 0;
+    this.newProductFeatured = false;
+    this.newProductCustomTitle = '';
+    this.newProductCustomDescription = '';
+  }
+
+  confirmAddProduct(): void {
+    const product = this.selectedProductToAdd();
+    const post = this.post();
+    if (!product || !post) return;
+
+    this.addingProduct.set(true);
+    const request: AddProductToPostRequest = {
+      productId: product.id,
+      position: this.newProductPosition,
+      featured: this.newProductFeatured,
+      customTitle: this.newProductCustomTitle || undefined,
+      customDescription: this.newProductCustomDescription || undefined,
+    };
+
+    this.adminApi.addProductToPost(post.blogSlug, post.slug, request).subscribe({
+      next: () => {
+        this.addingProduct.set(false);
+        this.cancelAddProduct();
+        this.loadPostProducts(post.blogSlug, post.slug);
+      },
+      error: (err) => {
+        this.addingProduct.set(false);
+        this.error.set(err.error?.message || 'Erro ao adicionar produto');
+      }
+    });
+  }
+
+  editPostProduct(pp: PostProductResponse): void {
+    // Para simplicidade, vamos abrir um prompt para editar
+    const newPosition = prompt('Posição:', String(pp.position));
+    if (newPosition === null) return;
+
+    const featured = confirm('Marcar como destaque?');
+    const customTitle = prompt('Título personalizado (vazio para usar padrão):', pp.customTitle || '');
+    const customDescription = prompt('Descrição personalizada (vazio para usar padrão):', pp.customDescription || '');
+
+    const post = this.post();
+    if (!post) return;
+
+    const request: AddProductToPostRequest = {
+      productId: pp.productId,
+      position: parseInt(newPosition, 10) || 0,
+      featured: featured,
+      customTitle: customTitle || undefined,
+      customDescription: customDescription || undefined,
+    };
+
+    this.adminApi.updatePostProduct(post.blogSlug, post.slug, pp.productId, request).subscribe({
+      next: () => {
+        this.loadPostProducts(post.blogSlug, post.slug);
+      },
+      error: (err) => {
+        this.error.set(err.error?.message || 'Erro ao atualizar produto');
+      }
+    });
+  }
+
+  removePostProduct(pp: PostProductResponse): void {
+    if (!confirm(`Remover "${pp.name}" deste post?`)) return;
+
+    const post = this.post();
+    if (!post) return;
+
+    this.adminApi.removeProductFromPost(post.blogSlug, post.slug, pp.productId).subscribe({
+      next: () => {
+        this.loadPostProducts(post.blogSlug, post.slug);
+      },
+      error: (err) => {
+        this.error.set(err.error?.message || 'Erro ao remover produto');
+      }
+    });
+  }
+}

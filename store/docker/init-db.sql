@@ -1,0 +1,266 @@
+-- Initialize database with required extensions
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
+-- ============================================
+-- USERS TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    full_name VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'EDITOR',
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_user_role ON users(role);
+
+-- ============================================
+-- BLOGS TABLE (Tenants)
+-- ============================================
+CREATE TABLE IF NOT EXISTS blogs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    slug VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    base_url VARCHAR(500) NOT NULL,
+    theme_config JSONB DEFAULT '{}',
+    status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_blog_slug ON blogs(slug);
+CREATE INDEX IF NOT EXISTS idx_blog_status ON blogs(status);
+
+-- ============================================
+-- USER_BLOGS (Many-to-Many)
+-- ============================================
+CREATE TABLE IF NOT EXISTS user_blogs (
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blog_id UUID NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, blog_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_blogs_user ON user_blogs(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_blogs_blog ON user_blogs(blog_id);
+
+-- ============================================
+-- VARIABLES TABLE (Theme Engine)
+-- ============================================
+CREATE TABLE IF NOT EXISTS variables (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    key VARCHAR(100) NOT NULL,
+    value TEXT NOT NULL,
+    scope VARCHAR(20) NOT NULL,
+    blog_id UUID REFERENCES blogs(id) ON DELETE CASCADE,
+    description VARCHAR(500),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uk_variable_key_blog UNIQUE (key, blog_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_variable_key_scope ON variables(key, scope);
+CREATE INDEX IF NOT EXISTS idx_variable_blog ON variables(blog_id);
+
+-- ============================================
+-- PUBLIC_FILES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS public_files (
+    file_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    original_name VARCHAR(500) NOT NULL,
+    mime_type VARCHAR(100) NOT NULL,
+    storage_path VARCHAR(1000) NOT NULL,
+    size_bytes BIGINT NOT NULL,
+    hash_sha256 VARCHAR(64) NOT NULL,
+    uploaded_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_file_hash ON public_files(hash_sha256);
+CREATE INDEX IF NOT EXISTS idx_file_mime ON public_files(mime_type);
+
+-- ============================================
+-- POSTS TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS posts (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+    title VARCHAR(500) NOT NULL,
+    slug VARCHAR(255) NOT NULL,
+    content TEXT NOT NULL,
+    excerpt VARCHAR(1000),
+    status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+    published_at TIMESTAMP WITH TIME ZONE,
+    seo_metadata JSONB DEFAULT '{}',
+    author_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    featured_image_id UUID REFERENCES public_files(file_id) ON DELETE SET NULL,
+    view_count BIGINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    CONSTRAINT uk_post_blog_slug UNIQUE (blog_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_post_blog_slug ON posts(blog_id, slug);
+CREATE INDEX IF NOT EXISTS idx_post_status ON posts(status);
+CREATE INDEX IF NOT EXISTS idx_post_published_at ON posts(published_at);
+CREATE INDEX IF NOT EXISTS idx_post_author ON posts(author_id);
+
+-- ============================================
+-- ANALYTICS_EVENTS TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS analytics_events (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL,
+    post_id UUID,
+    event_type VARCHAR(50) NOT NULL,
+    user_agent VARCHAR(1000),
+    referrer VARCHAR(500),
+    ip_hash VARCHAR(64),
+    utm_params JSONB DEFAULT '{}',
+    time_on_page INTEGER,
+    scroll_percentage INTEGER,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_analytics_post ON analytics_events(post_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_blog ON analytics_events(blog_id);
+CREATE INDEX IF NOT EXISTS idx_analytics_created ON analytics_events(created_at);
+CREATE INDEX IF NOT EXISTS idx_analytics_event_type ON analytics_events(event_type);
+
+-- ============================================
+-- POST_METRICS TABLE (Aggregated Analytics)
+-- ============================================
+CREATE TABLE IF NOT EXISTS post_metrics (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL,
+    post_id UUID NOT NULL,
+    metric_date DATE NOT NULL,
+    page_views BIGINT NOT NULL DEFAULT 0,
+    unique_visitors BIGINT NOT NULL DEFAULT 0,
+    avg_time_on_page DOUBLE PRECISION DEFAULT 0,
+    avg_scroll_percentage DOUBLE PRECISION DEFAULT 0,
+    bounce_rate DOUBLE PRECISION DEFAULT 0,
+    CONSTRAINT uk_metrics_post_date UNIQUE (post_id, metric_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_metrics_post_date ON post_metrics(post_id, metric_date);
+CREATE INDEX IF NOT EXISTS idx_metrics_blog ON post_metrics(blog_id);
+
+-- ============================================
+-- STORES TABLE (Amazon, Mercado Livre, etc.)
+-- ============================================
+CREATE TABLE IF NOT EXISTS stores (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    slug VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    logo_url VARCHAR(2000),
+    logo_id UUID REFERENCES public_files(file_id) ON DELETE SET NULL,
+    base_url VARCHAR(2000),
+    color VARCHAR(20),
+    active BOOLEAN NOT NULL DEFAULT true,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_store_slug ON stores(slug);
+CREATE INDEX IF NOT EXISTS idx_store_active ON stores(active);
+
+-- Insert default stores
+INSERT INTO stores (slug, name, logo_url, base_url, color, display_order) VALUES
+    ('amazon', 'Amazon', 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg', 'https://www.amazon.com.br', '#FF9900', 1),
+    ('mercado-livre', 'Mercado Livre', 'https://http2.mlstatic.com/frontend-assets/ml-web-navigation/ui-navigation/5.21.22/mercadolibre/logo__large_plus.png', 'https://www.mercadolivre.com.br', '#FFE600', 2),
+    ('aliexpress', 'AliExpress', 'https://ae01.alicdn.com/kf/S7d34b3aeb2a245069f3a2c75af8fca95e.png', 'https://www.aliexpress.com', '#FF4747', 3),
+    ('shopee', 'Shopee', 'https://deo.shopeemobile.com/shopee/shopee-pcmall-live-sg/assets/icon_favicon_1_32.png', 'https://shopee.com.br', '#EE4D2D', 4),
+    ('magazine-luiza', 'Magazine Luiza', 'https://www.magazineluiza.com.br/favicon.ico', 'https://www.magazineluiza.com.br', '#0086FF', 5)
+ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================
+-- PRODUCTS TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS products (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000),
+    image_url VARCHAR(2000),
+    image_id UUID REFERENCES public_files(file_id) ON DELETE SET NULL,
+    brand VARCHAR(100),
+    category VARCHAR(50),
+    rating DOUBLE PRECISION,
+    review_count INTEGER,
+    attributes JSONB DEFAULT '{}',
+    active BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_blog ON products(blog_id);
+CREATE INDEX IF NOT EXISTS idx_product_active ON products(active);
+
+-- ============================================
+-- PRODUCT_LINKS TABLE (affiliate links per store)
+-- ============================================
+CREATE TABLE IF NOT EXISTS product_links (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    store_id UUID NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+    affiliate_url VARCHAR(2000) NOT NULL,
+    price DECIMAL(10, 2),
+    original_price DECIMAL(10, 2),
+    currency VARCHAR(10) DEFAULT 'BRL',
+    active BOOLEAN NOT NULL DEFAULT true,
+    is_best_price BOOLEAN NOT NULL DEFAULT false,
+    click_count BIGINT DEFAULT 0,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_product_store UNIQUE (product_id, store_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_link_product ON product_links(product_id);
+CREATE INDEX IF NOT EXISTS idx_product_link_store ON product_links(store_id);
+
+-- ============================================
+-- POST_PRODUCTS TABLE (link products to posts)
+-- ============================================
+CREATE TABLE IF NOT EXISTS post_products (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL DEFAULT 0,
+    featured BOOLEAN NOT NULL DEFAULT false,
+    custom_title VARCHAR(500),
+    custom_description VARCHAR(2000),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_post_product UNIQUE (post_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_post_product_post ON post_products(post_id);
+CREATE INDEX IF NOT EXISTS idx_post_product_product ON post_products(product_id);
+CREATE INDEX IF NOT EXISTS idx_post_product_position ON post_products(position);
+
+-- ============================================
+-- FLYWAY SCHEMA HISTORY (for baseline)
+-- ============================================
+CREATE TABLE IF NOT EXISTS flyway_schema_history (
+    installed_rank INTEGER NOT NULL,
+    version VARCHAR(50),
+    description VARCHAR(200) NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    script VARCHAR(1000) NOT NULL,
+    checksum INTEGER,
+    installed_by VARCHAR(100) NOT NULL,
+    installed_on TIMESTAMP NOT NULL DEFAULT NOW(),
+    execution_time INTEGER NOT NULL,
+    success BOOLEAN NOT NULL,
+    PRIMARY KEY (installed_rank)
+);
+
+-- Insert baseline record if table was just created
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 1, '1', 'Initial Schema', 'BASELINE', '<< Flyway Baseline >>', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE installed_rank = 1);

@@ -1,0 +1,116 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard, superAdminGuard } from './core/guards';
+
+export const routes: Routes = [
+  // Public Routes
+  {
+    path: '',
+    loadComponent: () =>
+      import('./features/public/home/home.component').then((m) => m.HomeComponent),
+  },
+  {
+    path: 'post/:slug',
+    loadComponent: () =>
+      import('./features/public/post-detail/post-detail.component').then(
+        (m) => m.PostDetailComponent
+      ),
+  },
+
+  // Admin Routes
+  {
+    path: 'admin/login',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/admin/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'admin',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/admin/layout/admin-layout.component').then(
+        (m) => m.AdminLayoutComponent
+      ),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/admin/dashboard/dashboard.component').then(
+            (m) => m.DashboardComponent
+          ),
+      },
+      {
+        path: 'posts',
+        loadComponent: () =>
+          import('./features/admin/posts/post-list/post-list.component').then(
+            (m) => m.PostListComponent
+          ),
+      },
+      {
+        path: 'posts/:blogSlug/new',
+        loadComponent: () =>
+          import('./features/admin/posts/post-form/post-form.component').then(
+            (m) => m.PostFormComponent
+          ),
+      },
+      {
+        path: 'posts/:blogSlug/:postSlug/edit',
+        loadComponent: () =>
+          import('./features/admin/posts/post-form/post-form.component').then(
+            (m) => m.PostFormComponent
+          ),
+      },
+      {
+        path: 'products',
+        loadComponent: () =>
+          import('./features/admin/products/product-list/product-list.component').then(
+            (m) => m.ProductListComponent
+          ),
+      },
+      {
+        path: 'files',
+        loadComponent: () =>
+          import('./features/admin/files/file-manager.component').then(
+            (m) => m.FileManagerComponent
+          ),
+      },
+      {
+        path: 'blogs',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/blogs/blog-list/blog-list.component').then(
+            (m) => m.BlogListComponent
+          ),
+      },
+      {
+        path: 'blogs/new',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/blogs/blog-form/blog-form.component').then(
+            (m) => m.BlogFormComponent
+          ),
+      },
+      {
+        path: 'blogs/:slug/edit',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/blogs/blog-form/blog-form.component').then(
+            (m) => m.BlogFormComponent
+          ),
+      },
+      {
+        path: 'variables',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/variables/variable-list.component').then(
+            (m) => m.VariableListComponent
+          ),
+      },
+    ],
+  },
+
+  // Fallback
+  {
+    path: '**',
+    redirectTo: '',
+  },
+];
