@@ -20,7 +20,7 @@ import { environment } from '../../../../environments/environment';
         </div>
       } @else {
         <div class="post-image placeholder">
-          <span>📝</span>
+          <span class="material-symbols-outlined">article</span>
         </div>
       }
       

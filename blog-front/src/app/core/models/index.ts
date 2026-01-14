@@ -313,3 +313,78 @@ export interface ErrorResponse {
   message: string;
   path: string;
 }
+
+// Analytics Request
+export interface AnalyticsEventRequest {
+  blogSlug: string;
+  postSlug?: string;
+  eventType: 'pageview' | 'click' | 'scroll' | 'time_on_page';
+  referrer?: string;
+  utmParams?: Record<string, string>;
+  timeOnPage?: number;
+  scrollPercentage?: number;
+}
+
+// Stats Models
+export interface BlogStatsResponse {
+  totalPosts: number;
+  publishedPosts: number;
+  draftPosts: number;
+  totalProducts: number;
+  activeProducts: number;
+  totalPageViews: number;
+  totalUniqueVisitors: number;
+  totalLinkClicks: number;
+  avgTimeOnPage: number;
+  topPosts: TopPostResponse[];
+  topProducts: TopProductResponse[];
+  dailyStats: DailyStatsResponse[];
+}
+
+export interface TopPostResponse {
+  slug: string;
+  title: string;
+  views: number;
+  uniqueVisitors: number;
+  blogSlug?: string;
+  postSlug?: string;
+}
+
+export interface TopProductResponse {
+  productId: string;
+  name: string;
+  clicks: number;
+  blogSlug?: string;
+}
+
+export interface DailyStatsResponse {
+  date: string;
+  pageViews: number;
+  uniqueVisitors: number;
+  linkClicks: number;
+}
+
+export interface BlogSummaryStats {
+  slug: string;
+  name: string;
+  posts: number;
+  products: number;
+  pageViews: number;
+  linkClicks: number;
+}
+
+export interface DashboardStatsResponse {
+  totalBlogs: number;
+  totalPosts: number;
+  publishedPosts: number;
+  totalProducts: number;
+  activeProducts: number;
+  totalPageViews: number;
+  totalUniqueVisitors: number;
+  totalLinkClicks: number;
+  avgTimeOnPage: number;
+  blogStats: BlogSummaryStats[];
+  topPosts: TopPostResponse[];
+  topProducts: TopProductResponse[];
+  dailyStats: DailyStatsResponse[];
+}

@@ -18,7 +18,7 @@ import { PostResponse, PageResponse, BlogResponse } from '../../../../core/model
         </div>
         @if (selectedBlog()) {
           <a [routerLink]="['/admin/posts', selectedBlog()!.slug, 'new']" class="btn-primary">
-            ➕ Novo Post
+            <span class="material-symbols-outlined">add</span> Novo Post
           </a>
         }
       </header>
@@ -45,7 +45,7 @@ import { PostResponse, PageResponse, BlogResponse } from '../../../../core/model
 
       @if (!selectedBlog()) {
         <div class="empty-blog-state">
-          <span class="icon">📋</span>
+          <span class="icon material-symbols-outlined">list_alt</span>
           <h2>Selecione um Blog</h2>
           <p>Escolha um blog acima para gerenciar seus posts.</p>
         </div>
@@ -56,7 +56,7 @@ import { PostResponse, PageResponse, BlogResponse } from '../../../../core/model
         </div>
       } @else {
         <div class="selected-blog-info">
-          <span class="blog-name">📝 {{ selectedBlog()!.name }}</span>
+          <span class="blog-name"><span class="material-symbols-outlined">edit_note</span> {{ selectedBlog()!.name }}</span>
           <span class="blog-url">{{ selectedBlog()!.baseUrl }}</span>
         </div>
 
@@ -90,15 +90,15 @@ import { PostResponse, PageResponse, BlogResponse } from '../../../../core/model
                   <td class="actions-cell">
                     <a [routerLink]="['/admin/posts', post.blogSlug, post.slug, 'edit']" 
                        class="btn-action btn-edit" title="Editar">
-                      ✏️
+                      <span class="material-symbols-outlined">edit</span>
                     </a>
                     @if (post.status === 'DRAFT') {
                       <button (click)="publishPost(post)" class="btn-action btn-publish" title="Publicar">
-                        🚀
+                        <span class="material-symbols-outlined">rocket_launch</span>
                       </button>
                     }
                     <button (click)="deletePost(post)" class="btn-action btn-delete" title="Excluir">
-                      🗑️
+                      <span class="material-symbols-outlined">delete</span>
                     </button>
                   </td>
                 </tr>

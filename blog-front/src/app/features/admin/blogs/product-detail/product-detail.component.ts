@@ -34,9 +34,9 @@ import { environment } from '../../../../../environments/environment';
         @if (product()) {
           <div class="header-actions">
             <button class="btn-toggle" (click)="toggleActive()">
-              {{ product()!.active ? '🔴 Desativar' : '🟢 Ativar' }}
+              <span class="material-symbols-outlined">{{ product()!.active ? 'toggle_on' : 'toggle_off' }}</span> {{ product()!.active ? 'Desativar' : 'Ativar' }}
             </button>
-            <button class="btn-delete" (click)="deleteProduct()">🗑️ Excluir</button>
+            <button class="btn-delete" (click)="deleteProduct()"><span class="material-symbols-outlined">delete</span> Excluir</button>
           </div>
         }
       </header>
@@ -51,7 +51,7 @@ import { environment } from '../../../../../environments/environment';
           <!-- Product Info -->
           <div class="card product-card">
             <div class="card-header">
-              <h2>📦 Informações do Produto</h2>
+              <h2><span class="material-symbols-outlined">inventory_2</span> Informações do Produto</h2>
             </div>
             <form [formGroup]="productForm" (ngSubmit)="saveProduct()" class="card-body">
               <div class="product-image-section">
@@ -62,7 +62,7 @@ import { environment } from '../../../../../environments/environment';
                   </div>
                 } @else {
                   <div class="upload-placeholder" (click)="imageInput.click()">
-                    <span>📷</span>
+                    <span class="material-symbols-outlined">photo_camera</span>
                     <span>Adicionar imagem</span>
                   </div>
                 }
@@ -115,7 +115,7 @@ import { environment } from '../../../../../environments/environment';
           <!-- Links Section -->
           <div class="card links-card">
             <div class="card-header">
-              <h2>🔗 Links de Afiliado</h2>
+              <h2><span class="material-symbols-outlined">link</span> Links de Afiliado</h2>
               <button class="btn-add-small" (click)="openLinkModal()">+ Novo Link</button>
             </div>
             <div class="card-body">
@@ -127,11 +127,11 @@ import { environment } from '../../../../../environments/environment';
                         <div class="store-info">
                           <strong>{{ link.store.name }}</strong>
                           @if (link.isBestPrice) {
-                            <span class="best-badge">⭐ Melhor Preço</span>
+                            <span class="best-badge"><span class="material-symbols-outlined">star</span> Melhor Preço</span>
                           }
                         </div>
                         <span class="link-status" [class.active]="link.active">
-                          {{ link.active ? '✅ Ativo' : '❌ Inativo' }}
+                          <span class="material-symbols-outlined">{{ link.active ? 'check_circle' : 'cancel' }}</span> {{ link.active ? 'Ativo' : 'Inativo' }}
                         </span>
                       </div>
                       <div class="link-details">
@@ -149,15 +149,15 @@ import { environment } from '../../../../../environments/environment';
                         </div>
                       </div>
                       <div class="link-actions">
-                        <button (click)="editLink(link)" class="btn-icon" title="Editar">✏️</button>
-                        <button (click)="deleteLink(link)" class="btn-icon btn-icon-delete" title="Excluir">🗑️</button>
+                        <button (click)="editLink(link)" class="btn-icon" title="Editar"><span class="material-symbols-outlined">edit</span></button>
+                        <button (click)="deleteLink(link)" class="btn-icon btn-icon-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
                       </div>
                     </div>
                   }
                 </div>
               } @else {
                 <div class="empty-links">
-                  <span>🔗</span>
+                  <span class="material-symbols-outlined">link</span>
                   <p>Nenhum link cadastrado</p>
                   <button class="btn-add-small" (click)="openLinkModal()">+ Adicionar link</button>
                 </div>
@@ -168,7 +168,7 @@ import { environment } from '../../../../../environments/environment';
           <!-- Info Card -->
           <div class="card info-card">
             <div class="card-header">
-              <h2>📊 Informações</h2>
+              <h2><span class="material-symbols-outlined">info</span> Informações</h2>
             </div>
             <div class="card-body">
               <dl>
@@ -225,7 +225,7 @@ import { environment } from '../../../../../environments/environment';
                 </label>
                 <label class="checkbox-label">
                   <input type="checkbox" formControlName="isBestPrice" />
-                  ⭐ Melhor Preço
+                  <span class="material-symbols-outlined">star</span> Melhor Preço
                 </label>
               </div>
               @if (linkError()) {
@@ -247,7 +247,7 @@ import { environment } from '../../../../../environments/environment';
         <div class="modal-overlay" (click)="showDeleteModal.set(false)">
           <div class="modal modal-small" (click)="$event.stopPropagation()">
             <div class="modal-header">
-              <h2>⚠️ Confirmar Exclusão</h2>
+              <h2><span class="material-symbols-outlined">warning</span> Confirmar Exclusão</h2>
               <button class="btn-close" (click)="showDeleteModal.set(false)">✕</button>
             </div>
             <div class="modal-body">
@@ -256,7 +256,7 @@ import { environment } from '../../../../../environments/environment';
               <div class="modal-actions">
                 <button type="button" class="btn-cancel" (click)="showDeleteModal.set(false)">Cancelar</button>
                 <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
-                  {{ deleting() ? 'Excluindo...' : '🗑️ Excluir' }}
+                  {{ deleting() ? 'Excluindo...' : 'Excluir' }}
                 </button>
               </div>
             </div>

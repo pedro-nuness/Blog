@@ -23,6 +23,8 @@ import {
   ProductLinkResponse,
   CreateProductLinkRequest,
   UpdateProductLinkRequest,
+  BlogStatsResponse,
+  DashboardStatsResponse,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -243,5 +245,16 @@ export class AdminApiService {
 
   deleteStore(storeId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/stores/${storeId}`);
+  }
+
+  // ============ STATS ============
+  getDashboardStats(days = 30): Observable<DashboardStatsResponse> {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http.get<DashboardStatsResponse>(`${this.baseUrl}/stats/dashboard`, { params });
+  }
+
+  getBlogStats(blogSlug: string, days = 30): Observable<BlogStatsResponse> {
+    const params = new HttpParams().set('days', days.toString());
+    return this.http.get<BlogStatsResponse>(`${this.baseUrl}/stats/blogs/${blogSlug}`, { params });
   }
 }

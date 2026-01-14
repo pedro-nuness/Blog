@@ -12,7 +12,7 @@ import { AuthService } from '../../../../core/services';
     <div class="login-container">
       <div class="login-card">
         <div class="login-header">
-          <h1>🔐 Admin</h1>
+          <h1><span class="material-symbols-outlined">lock</span> Admin</h1>
           <p>Entre com suas credenciais</p>
         </div>
 

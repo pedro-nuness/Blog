@@ -390,6 +390,7 @@ public class ProductService {
 
     @Transactional
     public void incrementLinkClickCount(UUID linkId) {
+        log.info("Incrementing click count for link: {}", linkId);
         productLinkRepository.incrementClickCount(linkId);
     }
 }

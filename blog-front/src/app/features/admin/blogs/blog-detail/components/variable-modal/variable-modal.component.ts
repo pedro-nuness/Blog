@@ -23,10 +23,10 @@ import { VariableResponse } from '../../../../../../core/models';
           <div class="form-group">
             <label>Tipo</label>
             <div class="type-buttons">
-              <button type="button" class="type-btn" [class.active]="variableType() === 'text'" (click)="variableType.set('text')">📝 Texto</button>
-              <button type="button" class="type-btn" [class.active]="variableType() === 'color'" (click)="variableType.set('color')">🎨 Cor</button>
-              <button type="button" class="type-btn" [class.active]="variableType() === 'number'" (click)="variableType.set('number')">🔢 Número</button>
-              <button type="button" class="type-btn" [class.active]="variableType() === 'url'" (click)="variableType.set('url')">🔗 URL</button>
+              <button type="button" class="type-btn" [class.active]="variableType() === 'text'" (click)="variableType.set('text')"><span class="material-symbols-outlined">edit_note</span> Texto</button>
+              <button type="button" class="type-btn" [class.active]="variableType() === 'color'" (click)="variableType.set('color')"><span class="material-symbols-outlined">palette</span> Cor</button>
+              <button type="button" class="type-btn" [class.active]="variableType() === 'number'" (click)="variableType.set('number')"><span class="material-symbols-outlined">pin</span> Número</button>
+              <button type="button" class="type-btn" [class.active]="variableType() === 'url'" (click)="variableType.set('url')"><span class="material-symbols-outlined">link</span> URL</button>
             </div>
           </div>
           <div class="form-group">

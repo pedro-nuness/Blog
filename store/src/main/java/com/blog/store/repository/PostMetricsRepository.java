@@ -41,4 +41,37 @@ public interface PostMetricsRepository extends JpaRepository<PostMetrics, UUID> 
         @Param("startDate") LocalDate startDate,
         @Param("endDate") LocalDate endDate
     );
+
+    // Stats for a specific blog
+    @Query("SELECT COALESCE(SUM(pm.pageViews), 0) FROM PostMetrics pm WHERE pm.blogId = :blogId")
+    long sumPageViewsByBlogId(@Param("blogId") UUID blogId);
+
+    @Query("SELECT COALESCE(SUM(pm.uniqueVisitors), 0) FROM PostMetrics pm WHERE pm.blogId = :blogId")
+    long sumUniqueVisitorsByBlogId(@Param("blogId") UUID blogId);
+
+    @Query("SELECT COALESCE(AVG(pm.avgTimeOnPage), 0) FROM PostMetrics pm WHERE pm.blogId = :blogId")
+    double avgTimeOnPageByBlogId(@Param("blogId") UUID blogId);
+
+    // Stats for all blogs (global)
+    @Query("SELECT COALESCE(SUM(pm.pageViews), 0) FROM PostMetrics pm")
+    long sumTotalPageViews();
+
+    @Query("SELECT COALESCE(SUM(pm.uniqueVisitors), 0) FROM PostMetrics pm")
+    long sumTotalUniqueVisitors();
+
+    @Query("SELECT COALESCE(AVG(pm.avgTimeOnPage), 0) FROM PostMetrics pm")
+    double avgTotalTimeOnPage();
+
+    // Daily stats for blog
+    @Query("SELECT pm.metricDate as date, SUM(pm.pageViews) as views, SUM(pm.uniqueVisitors) as visitors " +
+           "FROM PostMetrics pm WHERE pm.blogId = :blogId " +
+           "AND pm.metricDate >= :startDate " +
+           "GROUP BY pm.metricDate ORDER BY pm.metricDate DESC")
+    List<Object[]> getDailyStatsByBlogId(@Param("blogId") UUID blogId, @Param("startDate") LocalDate startDate);
+
+    // Daily stats global
+    @Query("SELECT pm.metricDate as date, SUM(pm.pageViews) as views, SUM(pm.uniqueVisitors) as visitors " +
+           "FROM PostMetrics pm WHERE pm.metricDate >= :startDate " +
+           "GROUP BY pm.metricDate ORDER BY pm.metricDate DESC")
+    List<Object[]> getDailyStatsGlobal(@Param("startDate") LocalDate startDate);
 }

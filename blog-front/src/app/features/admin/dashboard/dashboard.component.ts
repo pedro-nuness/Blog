@@ -2,8 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AdminApiService, AuthService} from '../../../core';
-import { BlogResponse, PostResponse, PageResponse } from '../../../core';
-import { environment } from '../../../../environments/environment';
+import { BlogResponse, DashboardStatsResponse } from '../../../core';
 
 @Component({
   selector: 'app-dashboard',
@@ -16,104 +15,175 @@ import { environment } from '../../../../environments/environment';
         <p>Bem-vindo, {{ authService.user()?.fullName }}!</p>
       </header>
 
-      <div class="stats-grid">
-        <div class="stat-card">
-          <span class="stat-icon">📄</span>
-          <div class="stat-info">
-            <span class="stat-value">{{ totalPosts() }}</span>
-            <span class="stat-label">Posts</span>
-          </div>
+      @if (loading()) {
+        <div class="loading-container">
+          <div class="spinner"></div>
+          <p>Carregando estatísticas...</p>
         </div>
-        
-        @if (authService.isSuperAdmin()) {
-          <div class="stat-card">
-            <span class="stat-icon">🌐</span>
-            <div class="stat-info">
-              <span class="stat-value">{{ blogs().length }}</span>
-              <span class="stat-label">Blogs</span>
-            </div>
-          </div>
-        }
-
-        <div class="stat-card">
-          <span class="stat-icon">✅</span>
-          <div class="stat-info">
-            <span class="stat-value">{{ publishedPosts() }}</span>
-            <span class="stat-label">Publicados</span>
-          </div>
-        </div>
-
-        <div class="stat-card">
-          <span class="stat-icon">📝</span>
-          <div class="stat-info">
-            <span class="stat-value">{{ draftPosts() }}</span>
-            <span class="stat-label">Rascunhos</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="content-grid">
-        <section class="recent-posts">
-          <div class="section-header">
-            <h2>Posts Recentes</h2>
-            <a routerLink="/admin/posts" class="view-all">Ver todos →</a>
-          </div>
-          
-          @if (loading()) {
-            <div class="loading">Carregando...</div>
-          } @else {
-            <div class="posts-list">
-              @for (post of recentPosts(); track post.id) {
-                <div class="post-item">
-                  <div class="post-info">
-                    <h3>{{ post.title }}</h3>
-                    <span class="post-meta">
-                      {{ post.authorName }} • 
-                      <span class="status" [class]="post.status.toLowerCase()">
-                        {{ getStatusLabel(post.status) }}
-                      </span>
-                    </span>
-                  </div>
-                  <a [routerLink]="['/admin/posts', post.blogSlug, post.slug, 'edit']" class="btn-edit">
-                    Editar
-                  </a>
-                </div>
-              } @empty {
-                <p class="empty">Nenhum post criado ainda.</p>
-              }
+      } @else if (stats()) {
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+          @if (authService.isSuperAdmin()) {
+            <div class="stat-card highlight">
+              <span class="stat-icon material-symbols-outlined">language</span>
+              <div class="stat-info">
+                <span class="stat-value">{{ stats()!.totalBlogs }}</span>
+                <span class="stat-label">Blogs</span>
+              </div>
             </div>
           }
-        </section>
-
-        <section class="quick-actions">
-          <h2>Ações Rápidas</h2>
-          <div class="actions-list">
-            <a routerLink="/admin/posts/new" class="action-btn">
-              <span class="icon">➕</span>
-              Novo Post
-            </a>
-            <a routerLink="/admin/files" class="action-btn">
-              <span class="icon">📤</span>
-              Upload de Arquivo
-            </a>
-            @if (authService.isSuperAdmin()) {
-              <a routerLink="/admin/blogs/new" class="action-btn">
-                <span class="icon">🌐</span>
-                Novo Blog
-              </a>
-            }
-            <a href="/" target="_blank" class="action-btn">
-              <span class="icon">👁️</span>
-              Ver Site
-            </a>
+          
+          <div class="stat-card highlight">
+            <span class="stat-icon material-symbols-outlined">article</span>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats()!.totalPosts }}</span>
+              <span class="stat-label">Posts</span>
+              <span class="stat-detail">{{ stats()!.publishedPosts }} publicados</span>
+            </div>
           </div>
-        </section>
-      </div>
+
+          <div class="stat-card highlight">
+            <span class="stat-icon material-symbols-outlined">shopping_bag</span>
+            <div class="stat-info">
+              <span class="stat-value">{{ stats()!.totalProducts }}</span>
+              <span class="stat-label">Produtos</span>
+              <span class="stat-detail">{{ stats()!.activeProducts }} ativos</span>
+            </div>
+          </div>
+
+          <div class="stat-card highlight">
+            <span class="stat-icon material-symbols-outlined">visibility</span>
+            <div class="stat-info">
+              <span class="stat-value">{{ formatNumber(stats()!.totalPageViews) }}</span>
+              <span class="stat-label">Visualizações</span>
+              <span class="stat-detail">{{ formatNumber(stats()!.totalUniqueVisitors) }} únicos</span>
+            </div>
+          </div>
+
+          <div class="stat-card highlight">
+            <span class="stat-icon material-symbols-outlined">ads_click</span>
+            <div class="stat-info">
+              <span class="stat-value">{{ formatNumber(stats()!.totalLinkClicks) }}</span>
+              <span class="stat-label">Cliques</span>
+              <span class="stat-detail">Links de afiliados</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <!-- Blog Performance -->
+          @if (authService.isSuperAdmin() && stats()!.blogStats.length > 0) {
+            <section class="section-card blogs-performance">
+              <div class="section-header">
+                <h2><span class="material-symbols-outlined">analytics</span> Performance por Blog</h2>
+              </div>
+              <div class="blog-stats-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Blog</th>
+                      <th>Posts</th>
+                      <th>Produtos</th>
+                      <th>Views</th>
+                      <th>Cliques</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (blog of stats()!.blogStats; track blog.slug) {
+                      <tr>
+                        <td class="blog-name">{{ blog.name }}</td>
+                        <td>{{ blog.posts }}</td>
+                        <td>{{ blog.products }}</td>
+                        <td>{{ formatNumber(blog.pageViews) }}</td>
+                        <td>{{ formatNumber(blog.linkClicks) }}</td>
+                        <td>
+                          <a [routerLink]="['/admin/blogs', blog.slug]" class="btn-view">
+                            Ver →
+                          </a>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          }
+
+          <!-- Top Posts -->
+          <section class="section-card top-posts">
+            <div class="section-header">
+              <h2><span class="material-symbols-outlined">trophy</span> Posts Mais Vistos</h2>
+            </div>
+            @if (stats()!.topPosts.length > 0) {
+              <div class="top-list">
+                @for (post of stats()!.topPosts.slice(0, 5); track post.postSlug; let i = $index) {
+                  <div class="top-item">
+                    <span class="rank">#{{ i + 1 }}</span>
+                    <div class="item-info">
+                      <span class="item-title">{{ post.title }}</span>
+                      <span class="item-meta">{{ post.blogSlug }} • {{ formatNumber(post.views) }} views</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty">Nenhum post ainda</p>
+            }
+          </section>
+
+          <!-- Top Products -->
+          <section class="section-card top-products">
+            <div class="section-header">
+              <h2><span class="material-symbols-outlined">monetization_on</span> Produtos Mais Clicados</h2>
+            </div>
+            @if (stats()!.topProducts.length > 0) {
+              <div class="top-list">
+                @for (product of stats()!.topProducts.slice(0, 5); track product.productId; let i = $index) {
+                  <div class="top-item">
+                    <span class="rank">#{{ i + 1 }}</span>
+                    <div class="item-info">
+                      <span class="item-title">{{ product.name }}</span>
+                      <span class="item-meta">{{ product.blogSlug }} • {{ formatNumber(product.clicks) }} cliques</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="empty">Nenhum produto ainda</p>
+            }
+          </section>
+        </div>
+
+        <!-- Daily Chart -->
+        @if (stats()!.dailyStats.length > 0) {
+          <section class="section-card daily-chart">
+            <div class="section-header">
+              <h2><span class="material-symbols-outlined">trending_up</span> Últimos 30 Dias</h2>
+            </div>
+            <div class="chart-bars">
+              @for (day of stats()!.dailyStats.slice(0, 30); track day.date) {
+                <div class="chart-bar" [title]="day.date + ': ' + day.pageViews + ' views'">
+                  <div class="bar-fill" [style.height.%]="getBarHeight(day.pageViews)"></div>
+                  <span class="bar-label">{{ getDayLabel(day.date) }}</span>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      } @else {
+        <div class="error-container">
+          <p>Não foi possível carregar as estatísticas.</p>
+          <button (click)="loadStats()" class="btn-retry">Tentar novamente</button>
+        </div>
+      }
     </div>
   `,
   styles: `
     .dashboard {
       padding: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
     }
 
     .page-header {
@@ -131,21 +201,62 @@ import { environment } from '../../../../environments/environment';
       }
     }
 
+    .loading-container, .error-container {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: white;
+      border-radius: 12px;
+      
+      .spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid #f0f0f0;
+        border-top-color: #667eea;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+        margin: 0 auto 1rem;
+      }
+      
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      
+      p { color: #666; margin: 0; }
+      
+      .btn-retry {
+        margin-top: 1rem;
+        padding: 0.5rem 1.5rem;
+        background: #667eea;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        &:hover { background: #5a6fd6; }
+      }
+    }
+
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 1.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
       margin-bottom: 2rem;
     }
 
     .stat-card {
       background: white;
       border-radius: 12px;
-      padding: 1.5rem;
+      padding: 1.25rem;
       display: flex;
       align-items: center;
       gap: 1rem;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+
+      &.highlight {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .stat-icon { color: white; }
+        .stat-value, .stat-label { color: white; }
+        .stat-detail { color: rgba(255,255,255,0.8); }
+      }
 
       .stat-icon {
         font-size: 2rem;
@@ -157,28 +268,34 @@ import { environment } from '../../../../environments/environment';
       }
 
       .stat-value {
-        font-size: 1.75rem;
+        font-size: 1.5rem;
         font-weight: 700;
         color: #1a1a2e;
       }
 
       .stat-label {
         color: #666;
-        font-size: 0.9rem;
+        font-size: 0.875rem;
+      }
+      
+      .stat-detail {
+        font-size: 0.75rem;
+        color: #94a3b8;
       }
     }
 
     .content-grid {
       display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 2rem;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
 
       @media (max-width: 1024px) {
         grid-template-columns: 1fr;
       }
     }
 
-    .recent-posts {
+    .section-card {
       background: white;
       border-radius: 12px;
       padding: 1.5rem;
@@ -188,115 +305,129 @@ import { environment } from '../../../../environments/environment';
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-bottom: 1.5rem;
+        margin-bottom: 1rem;
 
         h2 {
           margin: 0;
-          font-size: 1.25rem;
+          font-size: 1.1rem;
+          color: #1a1a2e;
         }
-
-        .view-all {
+      }
+      
+      .empty {
+        color: #94a3b8;
+        text-align: center;
+        padding: 2rem;
+        font-style: italic;
+      }
+    }
+    
+    .blogs-performance {
+      grid-column: span 2;
+      
+      @media (max-width: 1024px) {
+        grid-column: span 1;
+      }
+    }
+    
+    .blog-stats-table {
+      overflow-x: auto;
+      
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        
+        th, td {
+          padding: 0.75rem;
+          text-align: left;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        
+        th {
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+          color: #64748b;
+          background: #f8fafc;
+        }
+        
+        td { font-size: 0.875rem; }
+        
+        .blog-name { font-weight: 500; color: #1e293b; }
+        
+        .btn-view {
           color: #667eea;
           text-decoration: none;
-          font-size: 0.9rem;
-
-          &:hover {
-            text-decoration: underline;
-          }
+          font-size: 0.8rem;
+          &:hover { text-decoration: underline; }
         }
+        
+        tbody tr:hover { background: #f8fafc; }
       }
     }
 
-    .posts-list {
-      .post-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 1rem 0;
-        border-bottom: 1px solid #f0f0f0;
+    .top-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
 
-        &:last-child {
-          border-bottom: none;
-        }
+    .top-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem;
+      border-radius: 8px;
+      transition: background 0.2s;
+      
+      &:hover { background: #f8fafc; }
 
-        h3 {
-          margin: 0 0 0.25rem;
-          font-size: 1rem;
-          color: #1a1a2e;
-        }
-
-        .post-meta {
-          font-size: 0.85rem;
-          color: #888;
-
-          .status {
-            padding: 0.125rem 0.5rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            text-transform: uppercase;
-
-            &.published {
-              background: #d4edda;
-              color: #155724;
-            }
-
-            &.draft {
-              background: #fff3cd;
-              color: #856404;
-            }
-
-            &.scheduled {
-              background: #cce5ff;
-              color: #004085;
-            }
-          }
-        }
-
-        .btn-edit {
-          padding: 0.5rem 1rem;
-          background: #f0f0f0;
-          color: #333;
-          text-decoration: none;
-          border-radius: 6px;
-          font-size: 0.85rem;
-
-          &:hover {
-            background: #667eea;
-            color: white;
-          }
-        }
+      .rank {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #667eea;
+        min-width: 1.5rem;
       }
 
-      .empty {
-        color: #888;
-        text-align: center;
-        padding: 2rem;
+      .item-info {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .item-title {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #1e293b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .item-meta {
+        font-size: 0.75rem;
+        color: #64748b;
       }
     }
 
     .quick-actions {
-      background: white;
-      border-radius: 12px;
-      padding: 1.5rem;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-      height: fit-content;
-
       h2 {
-        margin: 0 0 1.5rem;
-        font-size: 1.25rem;
+        margin: 0 0 1rem;
+        font-size: 1.1rem;
       }
 
       .actions-list {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.5rem;
       }
 
       .action-btn {
         display: flex;
         align-items: center;
         gap: 0.75rem;
-        padding: 1rem;
+        padding: 0.875rem;
         background: #f8f9fa;
         border-radius: 8px;
         color: #333;
@@ -304,7 +435,7 @@ import { environment } from '../../../../environments/environment';
         transition: all 0.2s;
 
         .icon {
-          font-size: 1.25rem;
+          font-size: 1.1rem;
         }
 
         &:hover {
@@ -314,10 +445,36 @@ import { environment } from '../../../../environments/environment';
       }
     }
 
-    .loading {
-      text-align: center;
-      padding: 2rem;
-      color: #666;
+    .daily-chart {
+      .chart-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 0.25rem;
+        height: 150px;
+        padding-top: 1rem;
+      }
+
+      .chart-bar {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+        min-width: 12px;
+
+        .bar-fill {
+          width: 100%;
+          background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+          border-radius: 0.25rem 0.25rem 0 0;
+          transition: height 0.3s ease;
+          min-height: 4px;
+        }
+
+        .bar-label {
+          font-size: 0.5rem;
+          color: #94a3b8;
+        }
+      }
     }
   `,
 })
@@ -325,36 +482,20 @@ export class DashboardComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly adminApi = inject(AdminApiService);
 
-  readonly blogs = signal<BlogResponse[]>([]);
-  readonly recentPosts = signal<PostResponse[]>([]);
-  readonly totalPosts = signal(0);
-  readonly publishedPosts = signal(0);
-  readonly draftPosts = signal(0);
+  readonly stats = signal<DashboardStatsResponse | null>(null);
   readonly loading = signal(true);
+  
+  private maxViews = 0;
 
   ngOnInit(): void {
-    this.loadData();
+    this.loadStats();
   }
 
-  loadData(): void {
-    const blogSlug = environment.defaultBlogSlug;
-
-    if (this.authService.isSuperAdmin()) {
-      this.adminApi.getBlogs().subscribe({
-        next: (blogs) => this.blogs.set(blogs),
-      });
-    }
-
-    this.adminApi.getPosts(blogSlug, 0, 5).subscribe({
-      next: (response) => {
-        this.recentPosts.set(response.content);
-        this.totalPosts.set(response.totalElements);
-        this.publishedPosts.set(
-          response.content.filter((p) => p.status === 'PUBLISHED').length
-        );
-        this.draftPosts.set(
-          response.content.filter((p) => p.status === 'DRAFT').length
-        );
+  loadStats(): void {
+    this.loading.set(true);
+    this.adminApi.getDashboardStats(30).subscribe({
+      next: (stats) => {
+        this.stats.set(stats);
         this.loading.set(false);
       },
       error: () => {
@@ -363,13 +504,28 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  getStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      DRAFT: 'Rascunho',
-      PUBLISHED: 'Publicado',
-      SCHEDULED: 'Agendado',
-      ARCHIVED: 'Arquivado',
-    };
-    return labels[status] || status;
+  formatNumber(value: number): string {
+    if (value >= 1000000) {
+      return (value / 1000000).toFixed(1) + 'M';
+    }
+    if (value >= 1000) {
+      return (value / 1000).toFixed(1) + 'K';
+    }
+    return value.toString();
+  }
+
+  getBarHeight(views: number): number {
+    const currentStats = this.stats();
+    if (!currentStats || currentStats.dailyStats.length === 0) return 0;
+    
+    if (this.maxViews === 0) {
+      this.maxViews = Math.max(...currentStats.dailyStats.map(d => d.pageViews), 1);
+    }
+    return Math.max((views / this.maxViews) * 100, 5);
+  }
+
+  getDayLabel(dateStr: string): string {
+    const date = new Date(dateStr);
+    return date.getDate().toString().padStart(2, '0');
   }
 }

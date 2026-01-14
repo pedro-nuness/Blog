@@ -11,26 +11,26 @@ import { AuthService } from '../../../core/services';
     <div class="admin-layout">
       <aside class="sidebar">
         <div class="sidebar-header">
-          <h1>📝 Blog Admin</h1>
+          <h1><span class="material-symbols-outlined">edit_note</span> Blog Admin</h1>
         </div>
 
         <nav class="sidebar-nav">
           <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-            <span class="icon">🏠</span>
+            <span class="material-symbols-outlined">dashboard</span>
             Dashboard
           </a>
           @if (authService.isSuperAdmin()) {
             <a routerLink="/admin/blogs" routerLinkActive="active">
-              <span class="icon">🌐</span>
+              <span class="material-symbols-outlined">language</span>
               Blogs
             </a>
             <a routerLink="/admin/variables" routerLinkActive="active">
-              <span class="icon">⚙️</span>
+              <span class="material-symbols-outlined">settings</span>
               Variáveis
             </a>
           }
           <a routerLink="/admin/files" routerLinkActive="active">
-            <span class="icon">📁</span>
+            <span class="material-symbols-outlined">folder</span>
             Arquivos
           </a>
         </nav>

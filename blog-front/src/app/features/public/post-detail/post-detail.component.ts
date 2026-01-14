@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { PublicApiService } from '../../../core/services';
+import { PublicApiService, AnalyticsService } from '../../../core/services';
 import { PostResponse, PostProductResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { marked } from 'marked';
@@ -58,14 +58,14 @@ import { marked } from 'marked';
           <!-- Produtos do Post -->
           @if (products().length > 0) {
             <section class="products-section">
-              <h2 class="products-title">🛒 Produtos Mencionados</h2>
+              <h2 class="products-title"><span class="material-symbols-outlined">shopping_cart</span> Produtos Mencionados</h2>
               
               <!-- Produtos em Destaque -->
               @if (featuredProducts().length > 0) {
                 <div class="featured-products">
                   @for (product of featuredProducts(); track product.id) {
                     <div class="product-card featured">
-                      <div class="featured-badge">⭐ Destaque</div>
+                      <div class="featured-badge"><span class="material-symbols-outlined">star</span> Destaque</div>
                       @if (product.imageUrl || product.imageId) {
                         <div class="product-image">
                           <img [src]="getProductImageUrl(product)" [alt]="product.customTitle || product.name" />
@@ -556,10 +556,11 @@ import { marked } from 'marked';
     }
   `,
 })
-export class PostDetailComponent implements OnInit {
+export class PostDetailComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly publicApi = inject(PublicApiService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly blogSlug = environment.defaultBlogSlug;
   readonly post = signal<PostResponse | null>(null);
@@ -599,6 +600,8 @@ export class PostDetailComponent implements OnInit {
       next: (post) => {
         this.post.set(post);
         this.loading.set(false);
+        // Track pageview
+        this.analytics.trackPageview(this.blogSlug, slug);
         // Carregar produtos do post
         this.loadPostProducts(slug);
       },
@@ -642,6 +645,10 @@ export class PostDetailComponent implements OnInit {
   }
 
   trackClick(linkId: string): void {
-    this.publicApi.trackLinkClick(this.blogSlug, linkId).subscribe();
+    this.analytics.trackLinkClick(this.blogSlug, this.post()?.slug || '', linkId);
+  }
+
+  ngOnDestroy(): void {
+    this.analytics.reset();
   }
 }

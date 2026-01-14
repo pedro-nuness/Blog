@@ -45,7 +45,7 @@ interface Pagination {
               @for (post of posts(); track post.id) {
                 <tr [class.draft]="post.status === 'DRAFT'">
                   <td class="title-cell">
-                    <a [routerLink]="['/admin/blogs', slug(), 'posts', post.slug]" class="post-link">
+                    <a [routerLink]="['/admin/posts', slug(), post.slug, 'edit']" class="post-link">
                       <span class="post-title">{{ post.title }}</span>
                       @if (post.excerpt) {
                         <span class="post-excerpt">{{ post.excerpt | slice:0:60 }}{{ post.excerpt.length > 60 ? '...' : '' }}</span>
@@ -59,7 +59,7 @@ interface Pagination {
                     </span>
                   </td>
                   <td class="views-cell">
-                    <span class="views-count">👁️ {{ post.viewCount || 0 }}</span>
+                    <span class="views-count"><span class="material-symbols-outlined">visibility</span> {{ post.viewCount || 0 }}</span>
                   </td>
                   <td class="date-cell">
                     @if (post.publishedAt) {
@@ -69,14 +69,14 @@ interface Pagination {
                     }
                   </td>
                   <td class="actions-cell">
-                    <a [routerLink]="['/admin/blogs', slug(), 'posts', post.slug]" class="btn-icon" title="Editar">✏️</a>
+                    <a [routerLink]="['/admin/posts', slug(), post.slug, 'edit']" class="btn-icon" title="Editar"><span class="material-symbols-outlined">edit</span></a>
                   </td>
                 </tr>
               } @empty {
                 <tr>
                   <td colspan="6" class="empty-cell">
                     <div class="empty-state">
-                      <span class="empty-icon">📝</span>
+                      <span class="empty-icon material-symbols-outlined">edit_note</span>
                       <h4>Nenhum post cadastrado</h4>
                       <p>Crie seu primeiro post para este blog.</p>
                       <button class="btn-add-empty" (click)="add.emit()">+ Criar post</button>

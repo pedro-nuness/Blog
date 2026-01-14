@@ -50,7 +50,7 @@ import { BlogResponse } from '../../../../../../core/models';
         </div>
       </form>
       <div class="info-card">
-        <h3>📊 Informações</h3>
+        <h3><span class="material-symbols-outlined">info</span> Informações</h3>
         <dl>
           <dt>ID</dt>
           <dd><code>{{ blog().id }}</code></dd>

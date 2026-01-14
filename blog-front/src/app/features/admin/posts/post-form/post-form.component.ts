@@ -74,7 +74,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs
                     [class.active]="activeTab() === 'preview'"
                     (click)="activeTab.set('preview')"
                   >
-                    👁️ Preview
+                    <span class="material-symbols-outlined">visibility</span> Preview
                   </button>
                 </div>
 
@@ -137,10 +137,10 @@ const code = 'exemplo';
                 <div class="form-group">
                   <label for="status">Status</label>
                   <select id="status" formControlName="status" class="status-select">
-                    <option value="DRAFT">📝 Rascunho</option>
-                    <option value="PUBLISHED">✅ Publicado</option>
-                    <option value="SCHEDULED">📅 Agendado</option>
-                    <option value="ARCHIVED">📦 Arquivado</option>
+                    <option value="DRAFT">Rascunho</option>
+                    <option value="PUBLISHED">Publicado</option>
+                    <option value="SCHEDULED">Agendado</option>
+                    <option value="ARCHIVED">Arquivado</option>
                   </select>
                 </div>
               }
@@ -205,7 +205,7 @@ const code = 'exemplo';
                     </button>
                   } @else {
                     <div class="dropzone-content">
-                      <span class="icon">📷</span>
+                      <span class="icon material-symbols-outlined">photo_camera</span>
                       <p>Clique ou arraste uma imagem</p>
                       <small>PNG, JPG, GIF, WebP (máx. 5MB)</small>
                     </div>
@@ -219,7 +219,7 @@ const code = 'exemplo';
                   style="display: none"
                 />
                 @if (selectedFile()) {
-                  <small class="file-info">📎 {{ selectedFile()?.name }}</small>
+                  <small class="file-info"><span class="material-symbols-outlined">attach_file</span> {{ selectedFile()?.name }}</small>
                 }
               </div>
             </div>
@@ -237,19 +237,19 @@ const code = 'exemplo';
                           @if (pp.imageUrl) {
                             <img [src]="getProductImageUrl(pp)" [alt]="pp.name" />
                           } @else {
-                            <span class="no-image">📦</span>
+                            <span class="no-image material-symbols-outlined">inventory_2</span>
                           }
                         </div>
                         <div class="product-info">
                           <span class="product-name">{{ pp.customTitle || pp.name }}</span>
                           @if (pp.featured) {
-                            <span class="featured-badge">⭐ Destaque</span>
+                            <span class="featured-badge"><span class="material-symbols-outlined">star</span> Destaque</span>
                           }
                           <span class="product-position">Posição: {{ pp.position }}</span>
                         </div>
                         <div class="product-actions">
-                          <button type="button" (click)="editPostProduct(pp)" class="btn-edit-small" title="Editar">✏️</button>
-                          <button type="button" (click)="removePostProduct(pp)" class="btn-remove-small" title="Remover">🗑️</button>
+                          <button type="button" (click)="editPostProduct(pp)" class="btn-edit-small" title="Editar"><span class="material-symbols-outlined">edit</span></button>
+                          <button type="button" (click)="removePostProduct(pp)" class="btn-remove-small" title="Remover"><span class="material-symbols-outlined">delete</span></button>
                         </div>
                       </div>
                     }
@@ -268,7 +268,7 @@ const code = 'exemplo';
                       (input)="onProductSearch($event)"
                     />
                     @if (searchingProducts()) {
-                      <span class="searching">🔍</span>
+                      <span class="searching material-symbols-outlined">search</span>
                     }
                   </div>
 

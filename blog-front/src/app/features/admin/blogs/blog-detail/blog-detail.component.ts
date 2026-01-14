@@ -10,20 +10,22 @@ import {
   PostResponse,
   CreateProductRequest,
   CreatePostRequest,
-  VariableRequest
+  VariableRequest,
+  BlogStatsResponse
 } from '../../../../core/models';
 import {
   BlogSettingsComponent,
   BlogVariablesComponent,
   BlogProductsComponent,
   BlogPostsComponent,
+  BlogStatsComponent,
   VariableModalComponent,
   ProductModalComponent,
   PostModalComponent,
   DeleteBlogModalComponent
 } from './components';
 
-type Tab = 'settings' | 'variables' | 'products' | 'posts';
+type Tab = 'overview' | 'settings' | 'variables' | 'products' | 'posts';
 
 interface Pagination {
   totalPages: number;
@@ -43,6 +45,7 @@ interface Pagination {
     BlogVariablesComponent,
     BlogProductsComponent,
     BlogPostsComponent,
+    BlogStatsComponent,
     VariableModalComponent,
     ProductModalComponent,
     PostModalComponent,
@@ -62,7 +65,11 @@ export class BlogDetailComponent implements OnInit {
   slug = signal<string>('');
   blog = signal<BlogResponse | null>(null);
   loading = signal(true);
-  activeTab = signal<Tab>('settings');
+  activeTab = signal<Tab>('overview');
+
+  // Stats
+  blogStats = signal<BlogStatsResponse | null>(null);
+  loadingStats = signal(false);
 
   // Settings
   blogForm: FormGroup;
@@ -144,8 +151,23 @@ export class BlogDetailComponent implements OnInit {
       if (slug) {
         this.slug.set(slug);
         this.loadBlog();
+        this.loadStats();
         this.loadProducts();
         this.loadPosts();
+      }
+    });
+  }
+
+  // ===== Stats =====
+  loadStats(): void {
+    this.loadingStats.set(true);
+    this.adminApi.getBlogStats(this.slug()).subscribe({
+      next: (stats: BlogStatsResponse) => {
+        this.blogStats.set(stats);
+        this.loadingStats.set(false);
+      },
+      error: () => {
+        this.loadingStats.set(false);
       }
     });
   }

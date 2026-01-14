@@ -1,6 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PublicApiService } from '../../../core/services';
+import { PublicApiService, AnalyticsService } from '../../../core/services';
 import { BlogConfigResponse, PageResponse, PostSummaryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
@@ -155,8 +155,9 @@ import { PostCardComponent } from '../post-card/post-card.component';
     }
   `,
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
+  private readonly analytics = inject(AnalyticsService);
 
   readonly blogSlug = environment.defaultBlogSlug;
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
@@ -169,6 +170,12 @@ export class HomeComponent implements OnInit {
   ngOnInit(): void {
     this.loadBlogConfig();
     this.loadPosts();
+    // Track blog homepage visit
+    this.analytics.trackPageview(this.blogSlug);
+  }
+
+  ngOnDestroy(): void {
+    this.analytics.reset();
   }
 
   loadBlogConfig(): void {

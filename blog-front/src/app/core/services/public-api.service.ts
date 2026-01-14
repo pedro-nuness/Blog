@@ -7,6 +7,7 @@ import {
   PostResponse,
   PageResponse,
   PostProductResponse,
+  AnalyticsEventRequest,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -54,5 +55,10 @@ export class PublicApiService {
   // Files
   getFileUrl(fileId: string): string {
     return `${this.baseUrl}/files/${fileId}`;
+  }
+
+  // Analytics
+  trackEvent(event: AnalyticsEventRequest): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/analytics/event`, event);
   }
 }

@@ -64,7 +64,7 @@ import { BlogResponse } from '../../../../core/models';
                   </td>
                   <td class="actions-cell">
                     <a [routerLink]="['/admin/blogs', blog.slug]" class="btn-icon" title="Configurar">
-                      ⚙️
+                      <span class="material-symbols-outlined">settings</span>
                     </a>
                   </td>
                 </tr>
@@ -72,7 +72,7 @@ import { BlogResponse } from '../../../../core/models';
                 <tr>
                   <td colspan="6" class="empty-cell">
                     <div class="empty-state">
-                      <span class="empty-icon">📝</span>
+                      <span class="empty-icon material-symbols-outlined">edit_note</span>
                       <p>Nenhum blog encontrado</p>
                       <a routerLink="/admin/blogs/new" class="btn-add-small">+ Criar primeiro blog</a>
                     </div>

@@ -51,7 +51,7 @@ interface Pagination {
                         @if (product.imageUrl || product.imageId) {
                           <img [src]="getImageUrl(product)" [alt]="product.name" />
                         } @else {
-                          <span class="no-thumb">📦</span>
+                          <span class="no-thumb material-symbols-outlined">inventory_2</span>
                         }
                       </div>
                       <span class="product-name">{{ product.name }}</span>
@@ -93,14 +93,14 @@ interface Pagination {
                     </span>
                   </td>
                   <td class="actions-cell">
-                    <a [routerLink]="['/admin/blogs', slug(), 'products', product.id]" class="btn-icon" title="Detalhes">⚙️</a>
+                    <a [routerLink]="['/admin/blogs', slug(), 'products', product.id]" class="btn-icon" title="Detalhes"><span class="material-symbols-outlined">settings</span></a>
                   </td>
                 </tr>
               } @empty {
                 <tr>
                   <td colspan="6" class="empty-cell">
                     <div class="empty-state">
-                      <span class="empty-icon">🛍️</span>
+                      <span class="empty-icon material-symbols-outlined">shopping_bag</span>
                       <h4>Nenhum produto cadastrado</h4>
                       <p>Crie seu primeiro produto de afiliado.</p>
                       <button class="btn-add-empty" (click)="add.emit()">+ Criar produto</button>

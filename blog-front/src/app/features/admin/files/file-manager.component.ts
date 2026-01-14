@@ -33,7 +33,7 @@ import { environment } from '../../../../environments/environment';
             hidden
           />
           <label for="fileInput" class="upload-label">
-            <span class="icon">📤</span>
+            <span class="icon material-symbols-outlined">upload</span>
             <span class="text">
               Arraste arquivos aqui ou <strong>clique para selecionar</strong>
             </span>
@@ -76,14 +76,14 @@ import { environment } from '../../../../environments/environment';
                 <label>URL do arquivo:</label>
                 <div class="url-copy">
                   <input type="text" [value]="getFileUrl(uploadedFile()!.fileId)" readonly />
-                  <button (click)="copyUrl(uploadedFile()!.fileId)">📋 Copiar</button>
+                  <button (click)="copyUrl(uploadedFile()!.fileId)"><span class="material-symbols-outlined">content_copy</span> Copiar</button>
                 </div>
               </div>
               <div class="file-id">
                 <label>ID do arquivo (para posts):</label>
                 <div class="url-copy">
                   <input type="text" [value]="uploadedFile()!.fileId" readonly />
-                  <button (click)="copyId(uploadedFile()!.fileId)">📋 Copiar</button>
+                  <button (click)="copyId(uploadedFile()!.fileId)"><span class="material-symbols-outlined">content_copy</span> Copiar</button>
                 </div>
               </div>
             </div>
@@ -92,7 +92,7 @@ import { environment } from '../../../../environments/environment';
       }
 
       <div class="tips-section">
-        <h3>💡 Como usar arquivos</h3>
+        <h3><span class="material-symbols-outlined">lightbulb</span> Como usar arquivos</h3>
         <ul>
           <li>
             <strong>Imagem Destacada:</strong> Copie o ID do arquivo e cole no campo "ID da Imagem" ao criar/editar um post.

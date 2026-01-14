@@ -35,8 +35,8 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
                 <div class="variable-header">
                   <code class="variable-key">{{ variable.key }}</code>
                   <div class="variable-actions">
-                    <button (click)="openModal(variable)" class="btn-icon" title="Editar">✏️</button>
-                    <button (click)="deleteVariable(variable)" class="btn-icon btn-delete" title="Excluir">🗑️</button>
+                    <button (click)="openModal(variable)" class="btn-icon" title="Editar"><span class="material-symbols-outlined">edit</span></button>
+                    <button (click)="deleteVariable(variable)" class="btn-icon btn-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
                   </div>
                 </div>
                 <div class="variable-value">
@@ -51,7 +51,7 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
               </div>
             } @empty {
               <div class="empty-state">
-                <span class="empty-icon">🎨</span>
+                <span class="empty-icon material-symbols-outlined">palette</span>
                 <h3>Nenhuma variável configurada</h3>
                 <p>Crie variáveis para personalizar o tema do blog</p>
                 <button class="btn-add-empty" (click)="openModal()">+ Criar primeira variável</button>
@@ -91,7 +91,7 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
                     [class.active]="variableType === 'text'"
                     (click)="variableType = 'text'"
                   >
-                    📝 Texto
+                    <span class="material-symbols-outlined">edit_note</span> Texto
                   </button>
                   <button 
                     type="button" 
@@ -99,7 +99,7 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
                     [class.active]="variableType === 'color'"
                     (click)="variableType = 'color'"
                   >
-                    🎨 Cor
+                    <span class="material-symbols-outlined">palette</span> Cor
                   </button>
                   <button 
                     type="button" 
@@ -107,7 +107,7 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
                     [class.active]="variableType === 'number'"
                     (click)="variableType = 'number'"
                   >
-                    🔢 Número
+                    <span class="material-symbols-outlined">pin</span> Número
                   </button>
                   <button 
                     type="button" 
@@ -115,7 +115,7 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
                     [class.active]="variableType === 'url'"
                     (click)="variableType = 'url'"
                   >
-                    🔗 URL
+                    <span class="material-symbols-outlined">link</span> URL
                   </button>
                 </div>
               </div>

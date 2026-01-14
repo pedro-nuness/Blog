@@ -29,7 +29,7 @@ import { environment } from '../../../../../environments/environment';
         </div>
         @if (selectedBlog()) {
           <button (click)="openModal()" class="btn-primary">
-            ➕ Novo Produto
+            <span class="material-symbols-outlined">add</span> Novo Produto
           </button>
         }
       </header>
@@ -56,7 +56,7 @@ import { environment } from '../../../../../environments/environment';
 
       @if (!selectedBlog()) {
         <div class="empty-blog-state">
-          <span class="icon">🛍️</span>
+          <span class="icon material-symbols-outlined">shopping_bag</span>
           <h2>Selecione um Blog</h2>
           <p>Escolha um blog acima para gerenciar seus produtos.</p>
         </div>
@@ -73,7 +73,7 @@ import { environment } from '../../../../../environments/environment';
                 @if (product.imageUrl || product.imageId) {
                   <img [src]="getImageUrl(product)" [alt]="product.name" />
                 } @else {
-                  <div class="no-image">📦</div>
+                  <div class="no-image"><span class="material-symbols-outlined">inventory_2</span></div>
                 }
                 @if (!product.active) {
                   <span class="inactive-badge">Inativo</span>
@@ -98,7 +98,7 @@ import { environment } from '../../../../../environments/environment';
                             }
                             <span class="current" [class.best]="link.isBestPrice">
                               {{ link.price | currency:(link.currency || 'BRL') }}
-                              @if (link.isBestPrice) { ⭐ }
+                              @if (link.isBestPrice) { <span class="material-symbols-outlined">star</span> }
                             </span>
                           </div>
                         }
@@ -112,7 +112,7 @@ import { environment } from '../../../../../environments/environment';
                 
                 @if (product.rating) {
                   <div class="rating">
-                    ⭐ {{ product.rating.toFixed(1) }}
+                    <span class="material-symbols-outlined">star</span> {{ product.rating.toFixed(1) }}
                     @if (product.reviewCount) {
                       <span class="review-count">({{ product.reviewCount }})</span>
                     }
@@ -120,17 +120,17 @@ import { environment } from '../../../../../environments/environment';
                 }
               </div>
               <div class="product-actions">
-                <button (click)="editProduct(product)" class="btn-edit" title="Editar">✏️</button>
-                <button (click)="manageLinks(product)" class="btn-links" title="Gerenciar Links">🔗</button>
+                <button (click)="editProduct(product)" class="btn-edit" title="Editar"><span class="material-symbols-outlined">edit</span></button>
+                <button (click)="manageLinks(product)" class="btn-links" title="Gerenciar Links"><span class="material-symbols-outlined">link</span></button>
                 <button (click)="toggleActive(product)" class="btn-toggle" [title]="product.active ? 'Desativar' : 'Ativar'">
-                  {{ product.active ? '🔴' : '🟢' }}
+                  <span class="material-symbols-outlined">{{ product.active ? 'toggle_on' : 'toggle_off' }}</span>
                 </button>
-                <button (click)="deleteProduct(product)" class="btn-delete" title="Excluir">🗑️</button>
+                <button (click)="deleteProduct(product)" class="btn-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
               </div>
             </div>
           } @empty {
             <div class="empty-state">
-              <span class="icon">🛍️</span>
+              <span class="icon material-symbols-outlined">shopping_bag</span>
               <h2>Nenhum produto cadastrado</h2>
               <p>Crie seu primeiro produto de afiliado para começar.</p>
               <button (click)="openModal()" class="btn-primary">Criar Produto</button>
@@ -193,7 +193,7 @@ import { environment } from '../../../../../environments/environment';
                       </div>
                     } @else {
                       <div class="upload-placeholder" (click)="imageInput.click()">
-                        <span class="icon">📷</span>
+                        <span class="icon material-symbols-outlined">photo_camera</span>
                         <span>Clique para selecionar uma imagem</span>
                       </div>
                     }
@@ -247,7 +247,7 @@ import { environment } from '../../../../../environments/environment';
         <div class="modal-overlay" (click)="closeLinksModal()">
           <div class="modal modal-large" (click)="$event.stopPropagation()">
             <div class="modal-header">
-              <h2>🔗 Links de Afiliado - {{ linkProduct()?.name }}</h2>
+              <h2><span class="material-symbols-outlined">link</span> Links de Afiliado - {{ linkProduct()?.name }}</h2>
               <button (click)="closeLinksModal()" class="close-btn">✕</button>
             </div>
             <div class="modal-body">
@@ -261,7 +261,7 @@ import { environment } from '../../../../../environments/environment';
                         <div class="link-store" [style.border-left-color]="link.store.color">
                           <strong>{{ link.store.name }}</strong>
                           @if (link.isBestPrice) {
-                            <span class="best-price-badge">⭐ Melhor Preço</span>
+                            <span class="best-price-badge"><span class="material-symbols-outlined">star</span> Melhor Preço</span>
                           }
                         </div>
                         <div class="link-details">
@@ -277,13 +277,13 @@ import { environment } from '../../../../../environments/environment';
                           <div class="link-stats">
                             <span>{{ link.clickCount }} cliques</span>
                             <span [class.active]="link.active" [class.inactive]="!link.active">
-                              {{ link.active ? '✅ Ativo' : '❌ Inativo' }}
+                              <span class="material-symbols-outlined">{{ link.active ? 'check_circle' : 'cancel' }}</span> {{ link.active ? 'Ativo' : 'Inativo' }}
                             </span>
                           </div>
                         </div>
                         <div class="link-actions">
-                          <button (click)="editLink(link)" class="btn-sm btn-edit">✏️</button>
-                          <button (click)="deleteLink(link)" class="btn-sm btn-delete">🗑️</button>
+                          <button (click)="editLink(link)" class="btn-sm btn-edit"><span class="material-symbols-outlined">edit</span></button>
+                          <button (click)="deleteLink(link)" class="btn-sm btn-delete"><span class="material-symbols-outlined">delete</span></button>
                         </div>
                       </div>
                     }
@@ -337,7 +337,7 @@ import { environment } from '../../../../../environments/environment';
                     </label>
                     <label class="checkbox-label">
                       <input type="checkbox" formControlName="isBestPrice" />
-                      ⭐ Melhor Preço
+                      <span class="material-symbols-outlined">star</span> Melhor Preço
                     </label>
                   </div>
                   @if (linkError()) {

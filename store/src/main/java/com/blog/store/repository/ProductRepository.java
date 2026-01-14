@@ -38,4 +38,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     long countByBlogId(UUID blogId);
 
     long countByBlogIdAndActiveTrue(UUID blogId);
+
+    long countByActiveTrue();
 }

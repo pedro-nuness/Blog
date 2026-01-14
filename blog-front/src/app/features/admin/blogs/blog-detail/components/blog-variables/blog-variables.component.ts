@@ -27,8 +27,8 @@ import { VariableResponse } from '../../../../../../core/models';
               <div class="variable-header">
                 <code class="variable-key">{{ variable.key }}</code>
                 <div class="variable-actions">
-                  <button (click)="edit.emit(variable)" class="btn-icon">✏️</button>
-                  <button (click)="delete.emit(variable)" class="btn-icon btn-icon-delete">🗑️</button>
+                  <button (click)="edit.emit(variable)" class="btn-icon"><span class="material-symbols-outlined">edit</span></button>
+                  <button (click)="delete.emit(variable)" class="btn-icon btn-icon-delete"><span class="material-symbols-outlined">delete</span></button>
                 </div>
               </div>
               <div class="variable-value">
@@ -43,7 +43,7 @@ import { VariableResponse } from '../../../../../../core/models';
             </div>
           } @empty {
             <div class="empty-state">
-              <span class="empty-icon">🎨</span>
+              <span class="empty-icon material-symbols-outlined">palette</span>
               <h4>Nenhuma variável específica</h4>
               <p>Este blog usa as variáveis globais.</p>
               <button class="btn-add-empty" (click)="add.emit()">+ Criar variável</button>

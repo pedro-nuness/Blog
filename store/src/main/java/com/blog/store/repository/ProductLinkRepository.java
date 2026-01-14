@@ -22,7 +22,7 @@ public interface ProductLinkRepository extends JpaRepository<ProductLink, UUID> 
 
     boolean existsByProductIdAndStoreId(UUID productId, UUID storeId);
 
-    @Modifying
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE ProductLink pl SET pl.clickCount = pl.clickCount + 1 WHERE pl.id = :id")
     void incrementClickCount(@Param("id") UUID id);
 
@@ -30,4 +30,22 @@ public interface ProductLinkRepository extends JpaRepository<ProductLink, UUID> 
     Optional<ProductLink> findBestPriceByProductId(@Param("productId") UUID productId);
 
     void deleteByProductId(UUID productId);
+
+    // Total clicks for a blog
+    @Query("SELECT COALESCE(SUM(pl.clickCount), 0) FROM ProductLink pl WHERE pl.product.blog.id = :blogId")
+    long sumClickCountByBlogId(@Param("blogId") UUID blogId);
+
+    // Total clicks globally
+    @Query("SELECT COALESCE(SUM(pl.clickCount), 0) FROM ProductLink pl")
+    long sumTotalClickCount();
+
+    // Top products by clicks for a blog
+    @Query("SELECT pl.product, SUM(pl.clickCount) as totalClicks FROM ProductLink pl " +
+           "WHERE pl.product.blog.id = :blogId GROUP BY pl.product ORDER BY totalClicks DESC")
+    List<Object[]> findTopProductsByBlogId(@Param("blogId") UUID blogId, org.springframework.data.domain.Pageable pageable);
+
+    // Top products by clicks globally
+    @Query("SELECT pl.product, SUM(pl.clickCount) as totalClicks FROM ProductLink pl " +
+           "GROUP BY pl.product ORDER BY totalClicks DESC")
+    List<Object[]> findTopProducts(org.springframework.data.domain.Pageable pageable);
 }

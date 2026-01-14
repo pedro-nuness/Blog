@@ -11,7 +11,7 @@ import { BlogResponse } from '../../../../../../core/models';
     <div class="modal-overlay" (click)="close.emit()">
       <div class="modal modal-small" (click)="$event.stopPropagation()">
         <div class="modal-header">
-          <h2>⚠️ Confirmar Exclusão</h2>
+          <h2><span class="material-symbols-outlined">warning</span> Confirmar Exclusão</h2>
           <button class="btn-close" (click)="close.emit()">✕</button>
         </div>
         <div class="modal-body">
@@ -25,7 +25,7 @@ import { BlogResponse } from '../../../../../../core/models';
           <div class="modal-actions">
             <button type="button" class="btn-cancel" (click)="close.emit()">Cancelar</button>
             <button type="button" class="btn-danger" (click)="confirm.emit()" [disabled]="deleting()">
-              {{ deleting() ? 'Excluindo...' : '🗑️ Excluir' }}
+              {{ deleting() ? 'Excluindo...' : 'Excluir' }}
             </button>
           </div>
         </div>

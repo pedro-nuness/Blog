@@ -12,7 +12,7 @@
       }
     </div>
     @if (blog()) {
-      <button class="btn-delete-header" (click)="deleteBlog()">🗑️ Excluir Blog</button>
+      <button class="btn-delete-header" (click)="deleteBlog()"><span class="material-symbols-outlined">delete</span> Excluir Blog</button>
     }
   </header>
 
@@ -23,13 +23,21 @@
     </div>
   } @else if (blog()) {
     <nav class="tabs">
-      <button class="tab" [class.active]="activeTab() === 'settings'" (click)="activeTab.set('settings')">⚙️ Configurações</button>
-      <button class="tab" [class.active]="activeTab() === 'variables'" (click)="activeTab.set('variables')">🎨 Variáveis</button>
-      <button class="tab" [class.active]="activeTab() === 'posts'" (click)="activeTab.set('posts')">📝 Posts</button>
-      <button class="tab" [class.active]="activeTab() === 'products'" (click)="activeTab.set('products')">🛍️ Produtos</button>
+      <button class="tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')"><span class="material-symbols-outlined">analytics</span> Visão Geral</button>
+      <button class="tab" [class.active]="activeTab() === 'settings'" (click)="activeTab.set('settings')"><span class="material-symbols-outlined">settings</span> Configurações</button>
+      <button class="tab" [class.active]="activeTab() === 'variables'" (click)="activeTab.set('variables')"><span class="material-symbols-outlined">palette</span> Variáveis</button>
+      <button class="tab" [class.active]="activeTab() === 'posts'" (click)="activeTab.set('posts')"><span class="material-symbols-outlined">article</span> Posts</button>
+      <button class="tab" [class.active]="activeTab() === 'products'" (click)="activeTab.set('products')"><span class="material-symbols-outlined">shopping_bag</span> Produtos</button>
     </nav>
 
     <div class="tab-content">
+      @if (activeTab() === 'overview') {
+        <app-blog-stats
+          [stats]="blogStats()"
+          [loading]="loadingStats()"
+        />
+      }
+
       @if (activeTab() === 'settings') {
         <app-blog-settings
           [blog]="blog()!"

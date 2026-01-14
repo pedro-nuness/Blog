@@ -39,7 +39,7 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
                 </div>
               } @else {
                 <div class="upload-placeholder" (click)="imageInput.click()">
-                  <span>📷 Clique para selecionar</span>
+                  <span><span class="material-symbols-outlined">photo_camera</span> Clique para selecionar</span>
                 </div>
               }
               <input #imageInput type="file" accept="image/*" (change)="onImageSelected($event)" style="display: none" />

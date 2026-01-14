@@ -55,4 +55,24 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
     Page<Post> findByBlogIdOrderByCreatedAtDesc(@Param("blogId") UUID blogId, Pageable pageable);
 
     long countByBlogIdAndStatus(UUID blogId, PostStatus status);
+
+    long countByBlogId(UUID blogId);
+
+    long countByStatus(PostStatus status);
+
+    // Top posts by views for a specific blog
+    @Query("SELECT p FROM Post p WHERE p.blog.id = :blogId ORDER BY p.viewCount DESC")
+    List<Post> findTopPostsByBlogId(@Param("blogId") UUID blogId, Pageable pageable);
+
+    // Top posts by views globally
+    @Query("SELECT p FROM Post p ORDER BY p.viewCount DESC")
+    List<Post> findTopPosts(Pageable pageable);
+
+    // Total views for a blog
+    @Query("SELECT COALESCE(SUM(p.viewCount), 0) FROM Post p WHERE p.blog.id = :blogId")
+    long sumViewCountByBlogId(@Param("blogId") UUID blogId);
+
+    // Total views globally
+    @Query("SELECT COALESCE(SUM(p.viewCount), 0) FROM Post p")
+    long sumTotalViewCount();
 }
