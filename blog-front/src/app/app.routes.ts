@@ -2,18 +2,41 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard, superAdminGuard } from './core/guards';
 
 export const routes: Routes = [
-  // Public Routes
+  // Public Routes with layout
   {
     path: '',
     loadComponent: () =>
-      import('./features/public/home/home.component').then((m) => m.HomeComponent),
-  },
-  {
-    path: 'post/:slug',
-    loadComponent: () =>
-      import('./features/public/post-detail/post-detail.component').then(
-        (m) => m.PostDetailComponent
+      import('./features/public/layout/public-layout.component').then(
+        (m) => m.PublicLayoutComponent
       ),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/public/home/home.component').then((m) => m.HomeComponent),
+      },
+      {
+        path: 'post/:slug',
+        loadComponent: () =>
+          import('./features/public/post-detail/post-detail.component').then(
+            (m) => m.PostDetailComponent
+          ),
+      },
+      {
+        path: 'sobre',
+        loadComponent: () =>
+          import('./features/public/pages/about-page.component').then(
+            (m) => m.AboutPageComponent
+          ),
+      },
+      {
+        path: 'contato',
+        loadComponent: () =>
+          import('./features/public/pages/contact-page.component').then(
+            (m) => m.ContactPageComponent
+          ),
+      },
+    ],
   },
 
   // Admin Routes

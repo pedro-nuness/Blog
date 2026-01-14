@@ -227,6 +227,194 @@ INSERT INTO variables (key, value, scope, blog_id, description, is_system)
 SELECT '--transition-slow', '500ms ease', 'GLOBAL', NULL, 'Transição lenta', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--transition-slow' AND blog_id IS NULL);
 
+-- Branding & Identity
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--logo-url', '', 'GLOBAL', NULL, 'URL da logo do blog (deixe vazio para usar texto)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--logo-url' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--logo-height', '40px', 'GLOBAL', NULL, 'Altura da logo', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--logo-height' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--favicon-url', '', 'GLOBAL', NULL, 'URL do favicon', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--favicon-url' AND blog_id IS NULL);
+
+-- Header Settings
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--header-bg', '#ffffff', 'GLOBAL', NULL, 'Cor de fundo do header', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--header-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--header-text', '#1a1a2e', 'GLOBAL', NULL, 'Cor do texto do header', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--header-text' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--header-sticky', 'true', 'GLOBAL', NULL, 'Header fixo no topo (true/false)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--header-sticky' AND blog_id IS NULL);
+
+-- Hero Section
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-enabled', 'true', 'GLOBAL', NULL, 'Exibir seção hero (true/false)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-enabled' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-title', 'Bem-vindo ao nosso Blog', 'GLOBAL', NULL, 'Título principal do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-title' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-subtitle', 'Descubra conteúdos incríveis e as melhores recomendações', 'GLOBAL', NULL, 'Subtítulo do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-subtitle' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-bg-image', '', 'GLOBAL', NULL, 'URL da imagem de fundo do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-bg-image' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-bg-overlay', 'rgba(26, 26, 46, 0.7)', 'GLOBAL', NULL, 'Overlay sobre a imagem do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-bg-overlay' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-cta-text', 'Ver Posts', 'GLOBAL', NULL, 'Texto do botão CTA do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-cta-text' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-cta-url', '#posts', 'GLOBAL', NULL, 'URL do botão CTA do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-cta-url' AND blog_id IS NULL);
+
+-- Featured Posts Section
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-enabled', 'true', 'GLOBAL', NULL, 'Exibir posts em destaque (true/false)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-enabled' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-title', 'Destaques', 'GLOBAL', NULL, 'Título da seção de destaques', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-title' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-count', '3', 'GLOBAL', NULL, 'Quantidade de posts em destaque', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-count' AND blog_id IS NULL);
+
+-- Categories Section
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--categories-enabled', 'true', 'GLOBAL', NULL, 'Exibir filtro de categorias (true/false)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--categories-enabled' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--categories-style', 'pills', 'GLOBAL', NULL, 'Estilo das categorias (pills/tabs/dropdown)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--categories-style' AND blog_id IS NULL);
+
+-- Newsletter Section
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-enabled', 'true', 'GLOBAL', NULL, 'Exibir seção de newsletter (true/false)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-enabled' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-title', 'Fique por dentro', 'GLOBAL', NULL, 'Título da newsletter', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-title' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-subtitle', 'Receba as melhores ofertas e novidades direto no seu email', 'GLOBAL', NULL, 'Subtítulo da newsletter', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-subtitle' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-placeholder', 'Digite seu melhor email', 'GLOBAL', NULL, 'Placeholder do campo de email', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-placeholder' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-button-text', 'Inscrever-se', 'GLOBAL', NULL, 'Texto do botão de inscrição', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-button-text' AND blog_id IS NULL);
+
+-- Footer Settings
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-bg', '#1a1a2e', 'GLOBAL', NULL, 'Cor de fundo do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-text', '#ffffff', 'GLOBAL', NULL, 'Cor do texto do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-text' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-about', 'Somos apaixonados por compartilhar conhecimento e ajudar você a encontrar os melhores produtos.', 'GLOBAL', NULL, 'Texto sobre o blog no footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-about' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-copyright', '© 2026 Blog. Todos os direitos reservados.', 'GLOBAL', NULL, 'Texto de copyright', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-copyright' AND blog_id IS NULL);
+
+-- Social Links
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-facebook', '', 'GLOBAL', NULL, 'URL do Facebook', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-facebook' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-instagram', '', 'GLOBAL', NULL, 'URL do Instagram', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-instagram' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-twitter', '', 'GLOBAL', NULL, 'URL do Twitter/X', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-twitter' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-youtube', '', 'GLOBAL', NULL, 'URL do YouTube', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-youtube' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-tiktok', '', 'GLOBAL', NULL, 'URL do TikTok', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-tiktok' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--social-pinterest', '', 'GLOBAL', NULL, 'URL do Pinterest', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-pinterest' AND blog_id IS NULL);
+
+-- Navigation Links (JSON format)
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--nav-links', '[{"label":"Início","url":"/"},{"label":"Sobre","url":"/sobre"},{"label":"Contato","url":"/contato"}]', 'GLOBAL', NULL, 'Links de navegação (JSON)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--nav-links' AND blog_id IS NULL);
+
+-- Footer Links (JSON format)
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-links', '[{"label":"Política de Privacidade","url":"/privacidade"},{"label":"Termos de Uso","url":"/termos"}]', 'GLOBAL', NULL, 'Links do footer (JSON)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-links' AND blog_id IS NULL);
+
+-- Contact Information
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--contact-email', '', 'GLOBAL', NULL, 'Email de contato', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--contact-email' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--contact-phone', '', 'GLOBAL', NULL, 'Telefone de contato', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--contact-phone' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--contact-address', '', 'GLOBAL', NULL, 'Endereço de contato', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--contact-address' AND blog_id IS NULL);
+
+-- About Page Variables
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-lead', '', 'GLOBAL', NULL, 'Texto de introdução da página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-lead' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-mission', '', 'GLOBAL', NULL, 'Texto da missão na página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-mission' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-what-we-do', '', 'GLOBAL', NULL, 'Texto sobre o que fazemos na página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-what-we-do' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-posts-count', '50', 'GLOBAL', NULL, 'Contador de posts na página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-posts-count' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-products-count', '100', 'GLOBAL', NULL, 'Contador de produtos na página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-products-count' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--about-readers-count', '10K', 'GLOBAL', NULL, 'Contador de leitores mensais na página Sobre', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-readers-count' AND blog_id IS NULL);
+
 -- ============================================
 -- PUBLIC_FILES TABLE
 -- ============================================

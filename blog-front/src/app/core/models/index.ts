@@ -95,6 +95,7 @@ export interface PostSummaryResponse {
   publishedAt: string;
   featuredImageId: string | null;
   authorName: string;
+  categories?: string[];
   seoMetadata: Record<string, unknown>;
 }
 
