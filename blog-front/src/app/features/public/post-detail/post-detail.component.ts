@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { PublicApiService, AnalyticsService } from '../../../core/services';
+import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
 import { PostResponse, PostProductResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { marked } from 'marked';
@@ -561,6 +561,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly analytics = inject(AnalyticsService);
+  private readonly theme = inject(ThemeService);
 
   readonly blogSlug = environment.defaultBlogSlug;
   readonly post = signal<PostResponse | null>(null);
@@ -584,11 +585,24 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
+    // Load blog config to apply theme
+    this.loadBlogConfig();
+    
     this.route.params.subscribe((params) => {
       const postSlug = params['slug'];
       if (postSlug) {
         this.loadPost(postSlug);
       }
+    });
+  }
+
+  loadBlogConfig(): void {
+    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+      next: (config) => {
+        // Apply white-label CSS variables from backend
+        this.theme.applyBlogTheme(config);
+      },
+      error: () => {},
     });
   }
 

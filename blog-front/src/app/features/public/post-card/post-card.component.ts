@@ -45,22 +45,22 @@ import { environment } from '../../../../environments/environment';
   `,
   styles: `
     .post-card {
-      background: white;
-      border-radius: 12px;
+      background: var(--surface-color, white);
+      border-radius: var(--border-radius-lg, 12px);
       overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.08));
+      transition: transform var(--transition-normal, 0.2s), box-shadow var(--transition-normal, 0.2s);
 
       &:hover {
         transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.12));
       }
     }
 
     .post-image {
       aspect-ratio: 16/9;
       overflow: hidden;
-      background: #f5f5f5;
+      background: var(--background-color, #f5f5f5);
 
       img {
         width: 100%;
@@ -72,16 +72,17 @@ import { environment } from '../../../../environments/environment';
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
         
         span {
           font-size: 3rem;
+          color: white;
         }
       }
     }
 
     .post-content {
-      padding: 1.5rem;
+      padding: var(--spacing-lg, 1.5rem);
     }
 
     .post-title {
@@ -92,6 +93,7 @@ import { environment } from '../../../../environments/environment';
       a {
         color: var(--text-color, #1a1a2e);
         text-decoration: none;
+        transition: color var(--transition-fast, 0.15s);
         
         &:hover {
           color: var(--primary-color, #667eea);
@@ -100,9 +102,9 @@ import { environment } from '../../../../environments/environment';
     }
 
     .post-excerpt {
-      color: #666;
+      color: var(--text-secondary, #666);
       font-size: 0.95rem;
-      line-height: 1.6;
+      line-height: var(--line-height-base, 1.6);
       margin: 0 0 1rem;
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -113,12 +115,12 @@ import { environment } from '../../../../environments/environment';
     .post-meta {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: var(--spacing-sm, 0.5rem);
       font-size: 0.85rem;
-      color: #888;
+      color: var(--text-muted, #888);
 
       .separator {
-        color: #ccc;
+        color: var(--border-color, #ccc);
       }
     }
   `,

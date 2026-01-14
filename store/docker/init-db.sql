@@ -50,14 +50,17 @@ CREATE INDEX IF NOT EXISTS idx_user_blogs_blog ON user_blogs(blog_id);
 
 -- ============================================
 -- VARIABLES TABLE (Theme Engine)
+-- Each blog has its own set of variables (including system variables)
+-- System variables are created when a blog is created via the application
 -- ============================================
 CREATE TABLE IF NOT EXISTS variables (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     key VARCHAR(100) NOT NULL,
     value TEXT NOT NULL,
-    scope VARCHAR(20) NOT NULL,
+    scope VARCHAR(20) NOT NULL DEFAULT 'BLOG',
     blog_id UUID REFERENCES blogs(id) ON DELETE CASCADE,
     description VARCHAR(500),
+    is_system BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     CONSTRAINT uk_variable_key_blog UNIQUE (key, blog_id)
@@ -65,6 +68,164 @@ CREATE TABLE IF NOT EXISTS variables (
 
 CREATE INDEX IF NOT EXISTS idx_variable_key_scope ON variables(key, scope);
 CREATE INDEX IF NOT EXISTS idx_variable_blog ON variables(blog_id);
+
+-- Unique index for global variables (where blog_id IS NULL)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_variable_key_global ON variables(key) WHERE blog_id IS NULL;
+
+-- ============================================
+-- GLOBAL SYSTEM VARIABLES (Theme Engine Defaults)
+-- These are the default theme variables that will be copied to each blog
+-- ============================================
+-- Primary Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--primary-color', '#667eea', 'GLOBAL', NULL, 'Cor primária do tema', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--primary-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--primary-dark', '#764ba2', 'GLOBAL', NULL, 'Cor primária escura', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--primary-dark' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--secondary-color', '#764ba2', 'GLOBAL', NULL, 'Cor secundária do tema', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--secondary-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--accent-color', '#f093fb', 'GLOBAL', NULL, 'Cor de destaque', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--accent-color' AND blog_id IS NULL);
+
+-- Text Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--text-color', '#1a1a2e', 'GLOBAL', NULL, 'Cor principal do texto', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--text-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--text-secondary', '#666666', 'GLOBAL', NULL, 'Cor secundária do texto', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--text-secondary' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--text-muted', '#888888', 'GLOBAL', NULL, 'Cor de texto suave', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--text-muted' AND blog_id IS NULL);
+
+-- Background Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--background-color', '#f5f7fa', 'GLOBAL', NULL, 'Cor de fundo principal', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--background-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--card-background', '#ffffff', 'GLOBAL', NULL, 'Cor de fundo dos cards', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--card-background' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--surface-color', '#ffffff', 'GLOBAL', NULL, 'Cor de superfície', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--surface-color' AND blog_id IS NULL);
+
+-- Border & Dividers
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--border-color', '#e0e0e0', 'GLOBAL', NULL, 'Cor das bordas', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--border-color' AND blog_id IS NULL);
+
+-- Status Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--success-color', '#28a745', 'GLOBAL', NULL, 'Cor de sucesso', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--success-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--error-color', '#dc3545', 'GLOBAL', NULL, 'Cor de erro', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--error-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--warning-color', '#ffc107', 'GLOBAL', NULL, 'Cor de aviso', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--warning-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--info-color', '#17a2b8', 'GLOBAL', NULL, 'Cor de informação', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--info-color' AND blog_id IS NULL);
+
+-- Typography
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--font-family', '''Montserrat'', -apple-system, BlinkMacSystemFont, ''Segoe UI'', Roboto, sans-serif', 'GLOBAL', NULL, 'Família de fontes', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--font-family' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--font-size-base', '16px', 'GLOBAL', NULL, 'Tamanho base da fonte', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--font-size-base' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--line-height-base', '1.6', 'GLOBAL', NULL, 'Altura de linha base', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--line-height-base' AND blog_id IS NULL);
+
+-- Spacing
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--spacing-xs', '0.25rem', 'GLOBAL', NULL, 'Espaçamento extra pequeno', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--spacing-xs' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--spacing-sm', '0.5rem', 'GLOBAL', NULL, 'Espaçamento pequeno', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--spacing-sm' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--spacing-md', '1rem', 'GLOBAL', NULL, 'Espaçamento médio', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--spacing-md' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--spacing-lg', '1.5rem', 'GLOBAL', NULL, 'Espaçamento grande', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--spacing-lg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--spacing-xl', '2rem', 'GLOBAL', NULL, 'Espaçamento extra grande', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--spacing-xl' AND blog_id IS NULL);
+
+-- Border Radius
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--border-radius-sm', '4px', 'GLOBAL', NULL, 'Borda arredondada pequena', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--border-radius-sm' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--border-radius-md', '8px', 'GLOBAL', NULL, 'Borda arredondada média', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--border-radius-md' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--border-radius-lg', '12px', 'GLOBAL', NULL, 'Borda arredondada grande', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--border-radius-lg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--border-radius-xl', '16px', 'GLOBAL', NULL, 'Borda arredondada extra grande', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--border-radius-xl' AND blog_id IS NULL);
+
+-- Shadows
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--shadow-sm', '0 1px 2px rgba(0, 0, 0, 0.05)', 'GLOBAL', NULL, 'Sombra pequena', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--shadow-sm' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--shadow-md', '0 4px 6px rgba(0, 0, 0, 0.1)', 'GLOBAL', NULL, 'Sombra média', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--shadow-md' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--shadow-lg', '0 10px 15px rgba(0, 0, 0, 0.1)', 'GLOBAL', NULL, 'Sombra grande', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--shadow-lg' AND blog_id IS NULL);
+
+-- Layout
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--container-max-width', '1200px', 'GLOBAL', NULL, 'Largura máxima do container', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--container-max-width' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--header-height', '64px', 'GLOBAL', NULL, 'Altura do cabeçalho', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--header-height' AND blog_id IS NULL);
+
+-- Transitions
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--transition-fast', '150ms ease', 'GLOBAL', NULL, 'Transição rápida', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--transition-fast' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--transition-normal', '300ms ease', 'GLOBAL', NULL, 'Transição normal', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--transition-normal' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--transition-slow', '500ms ease', 'GLOBAL', NULL, 'Transição lenta', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--transition-slow' AND blog_id IS NULL);
 
 -- ============================================
 -- PUBLIC_FILES TABLE
@@ -264,3 +425,13 @@ CREATE TABLE IF NOT EXISTS flyway_schema_history (
 INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
 SELECT 1, '1', 'Initial Schema', 'BASELINE', '<< Flyway Baseline >>', NULL, 'init-db', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE installed_rank = 1);
+
+-- Mark V2 as applied (Seed Data is included in init-db.sql)
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 2, '2', 'Seed Data', 'SQL', 'V2__Seed_Data.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '2');
+
+-- Mark V3 as applied (System Variables is included in init-db.sql)
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 3, '3', 'System Variables', 'SQL', 'V3__System_Variables.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '3');

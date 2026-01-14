@@ -25,7 +25,7 @@ import { AuthService } from '../../../core/services';
               Blogs
             </a>
             <a routerLink="/admin/variables" routerLinkActive="active">
-              <span class="material-symbols-outlined">settings</span>
+              <span class="material-symbols-outlined">palette</span>
               Variáveis
             </a>
           }

@@ -39,13 +39,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'posts',
-        loadComponent: () =>
-          import('./features/admin/posts/post-list/post-list.component').then(
-            (m) => m.PostListComponent
-          ),
-      },
-      {
         path: 'posts/:blogSlug/new',
         loadComponent: () =>
           import('./features/admin/posts/post-form/post-form.component').then(

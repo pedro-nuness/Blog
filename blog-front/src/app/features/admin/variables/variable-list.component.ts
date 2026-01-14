@@ -31,12 +31,19 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
         } @else {
           <div class="variables-grid">
             @for (variable of variables(); track variable.id) {
-              <div class="variable-card">
+              <div class="variable-card" [class.system-variable]="variable.isSystem">
                 <div class="variable-header">
-                  <code class="variable-key">{{ variable.key }}</code>
+                  <div class="variable-key-wrapper">
+                    @if (variable.isSystem) {
+                      <span class="system-badge" title="Variável do sistema"><span class="material-symbols-outlined">lock</span></span>
+                    }
+                    <code class="variable-key">{{ variable.key }}</code>
+                  </div>
                   <div class="variable-actions">
                     <button (click)="openModal(variable)" class="btn-icon" title="Editar"><span class="material-symbols-outlined">edit</span></button>
-                    <button (click)="deleteVariable(variable)" class="btn-icon btn-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
+                    @if (!variable.isSystem) {
+                      <button (click)="deleteVariable(variable)" class="btn-icon btn-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
+                    }
                   </div>
                 </div>
                 <div class="variable-value">
@@ -304,11 +311,42 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
         box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
       }
 
+      &.system-variable {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        border-color: #c7d2fe;
+        
+        .variable-key {
+          background: #e0e7ff;
+          color: #4f46e5;
+        }
+      }
+
       .variable-header {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
         margin-bottom: 0.5rem;
+      }
+
+      .variable-key-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .system-badge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 6px;
+        
+        .material-symbols-outlined {
+          font-size: 14px;
+          color: white;
+        }
       }
 
       .variable-key {
@@ -334,6 +372,10 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
         cursor: pointer;
         font-size: 0.85rem;
         transition: background 0.2s;
+        
+        .material-symbols-outlined {
+          font-size: 18px;
+        }
 
         &:hover {
           background: #e0e0e0;

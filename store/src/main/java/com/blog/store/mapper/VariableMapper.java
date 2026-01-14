@@ -26,6 +26,7 @@ public class VariableMapper {
                 .blogId(variable.getBlog() != null ? variable.getBlog().getId() : null)
                 .blogSlug(variable.getBlog() != null ? variable.getBlog().getSlug() : null)
                 .description(variable.getDescription())
+                .isSystem(variable.getIsSystem())
                 .createdAt(variable.getCreatedAt())
                 .updatedAt(variable.getUpdatedAt())
                 .build();

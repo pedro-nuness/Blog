@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { PublicApiService, AnalyticsService } from '../../../core/services';
+import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
 import { BlogConfigResponse, PageResponse, PostSummaryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
@@ -56,9 +56,9 @@ import { PostCardComponent } from '../post-card/post-card.component';
   `,
   styles: `
     .home-container {
-      max-width: 1200px;
+      max-width: var(--container-max-width, 1200px);
       margin: 0 auto;
-      padding: 2rem;
+      padding: var(--spacing-xl, 2rem);
     }
 
     .blog-header {
@@ -67,7 +67,7 @@ import { PostCardComponent } from '../post-card/post-card.component';
 
       h1 {
         font-size: 2.5rem;
-        color: var(--primary-color, #1a1a2e);
+        color: var(--text-color, #1a1a2e);
         margin: 0;
       }
     }
@@ -75,27 +75,28 @@ import { PostCardComponent } from '../post-card/post-card.component';
     .posts-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 2rem;
+      gap: var(--spacing-xl, 2rem);
     }
 
     .pagination {
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 1rem;
+      gap: var(--spacing-md, 1rem);
       margin-top: 3rem;
-      padding: 1rem;
+      padding: var(--spacing-md, 1rem);
 
       button {
         padding: 0.75rem 1.5rem;
         border: 1px solid var(--border-color, #e0e0e0);
-        background: white;
-        border-radius: 8px;
+        background: var(--surface-color, white);
+        border-radius: var(--border-radius-md, 8px);
         cursor: pointer;
-        transition: all 0.2s;
+        transition: all var(--transition-normal, 0.2s);
 
         &:hover:not(:disabled) {
-          background: var(--primary-color, #1a1a2e);
+          background: var(--primary-color, #667eea);
+          border-color: var(--primary-color, #667eea);
           color: white;
         }
 
@@ -158,6 +159,7 @@ import { PostCardComponent } from '../post-card/post-card.component';
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly analytics = inject(AnalyticsService);
+  private readonly theme = inject(ThemeService);
 
   readonly blogSlug = environment.defaultBlogSlug;
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
@@ -180,7 +182,11 @@ export class HomeComponent implements OnInit, OnDestroy {
 
   loadBlogConfig(): void {
     this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-      next: (config) => this.blogConfig.set(config),
+      next: (config) => {
+        this.blogConfig.set(config);
+        // Apply white-label CSS variables from backend
+        this.theme.applyBlogTheme(config);
+      },
       error: () => {},
     });
   }

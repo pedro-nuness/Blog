@@ -22,6 +22,7 @@ public class VariableResponse {
     private UUID blogId;
     private String blogSlug;
     private String description;
+    private Boolean isSystem;
     private Instant createdAt;
     private Instant updatedAt;
 }

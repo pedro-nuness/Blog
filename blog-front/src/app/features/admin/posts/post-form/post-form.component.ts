@@ -17,7 +17,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs
     <div class="post-form-page">
       <header class="page-header">
         <div>
-          <a routerLink="/admin/posts" class="back-link">← Voltar</a>
+          <a [routerLink]="['/admin/blogs', blogSlug()]" class="back-link">← Voltar para o blog</a>
           <h1>{{ isEditing() ? 'Editar Post' : 'Novo Post' }}</h1>
         </div>
       </header>
@@ -127,62 +127,10 @@ const code = 'exemplo';
                 ></textarea>
               </div>
             </div>
-          </div>
 
-          <div class="form-sidebar">
+            <!-- Imagem Destacada - Movido para área principal -->
             <div class="form-card">
-              <h3>Publicação</h3>
-
-              @if (isEditing()) {
-                <div class="form-group">
-                  <label for="status">Status</label>
-                  <select id="status" formControlName="status" class="status-select">
-                    <option value="DRAFT">Rascunho</option>
-                    <option value="PUBLISHED">Publicado</option>
-                    <option value="SCHEDULED">Agendado</option>
-                    <option value="ARCHIVED">Arquivado</option>
-                  </select>
-                </div>
-              }
-
-              <div class="form-group">
-                <label for="publishedAt">Data de Publicação</label>
-                <input
-                  type="datetime-local"
-                  id="publishedAt"
-                  formControlName="publishedAt"
-                  [disabled]="true"
-                />
-                <small>Definida automaticamente ao publicar</small>
-              </div>
-            </div>
-
-            <div class="form-card">
-              <h3>SEO</h3>
-
-              <div class="form-group">
-                <label for="metaTitle">Meta Title</label>
-                <input
-                  type="text"
-                  id="metaTitle"
-                  formControlName="metaTitle"
-                  placeholder="Título para SEO"
-                />
-              </div>
-
-              <div class="form-group">
-                <label for="metaDescription">Meta Description</label>
-                <textarea
-                  id="metaDescription"
-                  formControlName="metaDescription"
-                  rows="3"
-                  placeholder="Descrição para SEO"
-                ></textarea>
-              </div>
-            </div>
-
-            <div class="form-card">
-              <h3>Imagem Destacada</h3>
+              <h3><span class="material-symbols-outlined">image</span> Imagem Destacada</h3>
               <div class="form-group">
                 <div 
                   class="image-dropzone"
@@ -196,16 +144,16 @@ const code = 'exemplo';
                   @if (imagePreview()) {
                     <img [src]="imagePreview()" alt="Preview" class="image-preview" />
                     <button type="button" class="remove-image" (click)="removeImage($event)">
-                      ✕
+                      <span class="material-symbols-outlined">close</span>
                     </button>
                   } @else if (existingImageUrl()) {
                     <img [src]="existingImageUrl()" alt="Imagem atual" class="image-preview" />
                     <button type="button" class="remove-image" (click)="removeImage($event)">
-                      ✕
+                      <span class="material-symbols-outlined">close</span>
                     </button>
                   } @else {
                     <div class="dropzone-content">
-                      <span class="icon material-symbols-outlined">photo_camera</span>
+                      <span class="icon material-symbols-outlined">add_photo_alternate</span>
                       <p>Clique ou arraste uma imagem</p>
                       <small>PNG, JPG, GIF, WebP (máx. 5MB)</small>
                     </div>
@@ -224,9 +172,10 @@ const code = 'exemplo';
               </div>
             </div>
 
+            <!-- Produtos Vinculados - Movido para área principal -->
             @if (isEditing()) {
-              <div class="form-card">
-                <h3>Produtos Vinculados</h3>
+              <div class="form-card products-card">
+                <h3><span class="material-symbols-outlined">inventory_2</span> Produtos Vinculados</h3>
                 
                 <!-- Lista de produtos vinculados -->
                 @if (postProducts().length > 0) {
@@ -255,20 +204,24 @@ const code = 'exemplo';
                     }
                   </div>
                 } @else {
-                  <p class="no-products">Nenhum produto vinculado ainda.</p>
+                  <div class="no-products">
+                    <span class="material-symbols-outlined">shopping_cart</span>
+                    <p>Nenhum produto vinculado ainda.</p>
+                  </div>
                 }
 
                 <!-- Adicionar produto -->
                 <div class="add-product-section">
                   <div class="product-search">
+                    <span class="search-icon material-symbols-outlined">search</span>
                     <input
                       type="text"
-                      placeholder="Buscar produto..."
+                      placeholder="Buscar produto para adicionar..."
                       [value]="productSearchTerm()"
                       (input)="onProductSearch($event)"
                     />
                     @if (searchingProducts()) {
-                      <span class="searching material-symbols-outlined">search</span>
+                      <span class="searching-spinner"></span>
                     }
                   </div>
 
@@ -287,7 +240,7 @@ const code = 'exemplo';
 
                   @if (selectedProductToAdd()) {
                     <div class="add-product-form">
-                      <h4>Adicionar: {{ selectedProductToAdd()?.name }}</h4>
+                      <h4><span class="material-symbols-outlined">add_circle</span> Adicionar: {{ selectedProductToAdd()?.name }}</h4>
                       <div class="mini-form">
                         <div class="mini-form-row">
                           <label>Posição</label>
@@ -298,10 +251,10 @@ const code = 'exemplo';
                             placeholder="0"
                           />
                         </div>
-                        <div class="mini-form-row">
+                        <div class="mini-form-row checkbox-row">
                           <label>
                             <input type="checkbox" [(ngModel)]="newProductFeatured" />
-                            Destaque
+                            <span class="material-symbols-outlined">star</span> Marcar como Destaque
                           </label>
                         </div>
                         <div class="mini-form-row">
@@ -323,7 +276,7 @@ const code = 'exemplo';
                         <div class="mini-form-actions">
                           <button type="button" (click)="cancelAddProduct()" class="btn-cancel-small">Cancelar</button>
                           <button type="button" (click)="confirmAddProduct()" class="btn-confirm-small" [disabled]="addingProduct()">
-                            {{ addingProduct() ? 'Adicionando...' : 'Adicionar' }}
+                            {{ addingProduct() ? 'Adicionando...' : 'Adicionar Produto' }}
                           </button>
                         </div>
                       </div>
@@ -333,6 +286,59 @@ const code = 'exemplo';
               </div>
             }
           </div>
+
+          <div class="form-sidebar">
+            <div class="form-card">
+              <h3><span class="material-symbols-outlined">publish</span> Publicação</h3>
+
+              @if (isEditing()) {
+                <div class="form-group">
+                  <label for="status">Status</label>
+                  <select id="status" formControlName="status" class="status-select">
+                    <option value="DRAFT">Rascunho</option>
+                    <option value="PUBLISHED">Publicado</option>
+                    <option value="SCHEDULED">Agendado</option>
+                    <option value="ARCHIVED">Arquivado</option>
+                  </select>
+                </div>
+              }
+
+              <div class="form-group">
+                <label for="publishedAt">Data de Publicação</label>
+                <input
+                  type="datetime-local"
+                  id="publishedAt"
+                  formControlName="publishedAt"
+                  [disabled]="true"
+                />
+                <small>Definida automaticamente ao publicar</small>
+              </div>
+            </div>
+
+            <div class="form-card">
+              <h3><span class="material-symbols-outlined">search</span> SEO</h3>
+
+              <div class="form-group">
+                <label for="metaTitle">Meta Title</label>
+                <input
+                  type="text"
+                  id="metaTitle"
+                  formControlName="metaTitle"
+                  placeholder="Título para SEO"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="metaDescription">Meta Description</label>
+                <textarea
+                  id="metaDescription"
+                  formControlName="metaDescription"
+                  rows="3"
+                  placeholder="Descrição para SEO"
+                ></textarea>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-actions">
@@ -340,7 +346,7 @@ const code = 'exemplo';
             <div class="alert alert-error">{{ error() }}</div>
           }
           
-          <button type="button" routerLink="/admin/posts" class="btn-cancel">
+          <button type="button" [routerLink]="['/admin/blogs', blogSlug()]" class="btn-cancel">
             Cancelar
           </button>
           <button type="submit" [disabled]="saving()" class="btn-save">
@@ -427,6 +433,14 @@ const code = 'exemplo';
         color: #1a1a2e;
         padding-bottom: 0.75rem;
         border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        .material-symbols-outlined {
+          font-size: 1.25rem;
+          color: #667eea;
+        }
       }
     }
 
@@ -650,7 +664,7 @@ const code = 'exemplo';
       cursor: pointer;
       transition: all 0.2s;
       position: relative;
-      min-height: 150px;
+      min-height: 200px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -671,6 +685,9 @@ const code = 'exemplo';
         padding: 0;
         border-style: solid;
         border-color: #e0e0e0;
+        min-height: auto;
+        max-height: 400px;
+        overflow: hidden;
 
         &:hover {
           border-color: #667eea;
@@ -679,9 +696,10 @@ const code = 'exemplo';
 
       .dropzone-content {
         .icon {
-          font-size: 2.5rem;
+          font-size: 3rem;
           display: block;
           margin-bottom: 0.75rem;
+          color: #667eea;
         }
 
         p {
@@ -698,17 +716,18 @@ const code = 'exemplo';
 
       .image-preview {
         width: 100%;
-        height: 200px;
-        object-fit: cover;
+        max-height: 400px;
+        object-fit: contain;
         border-radius: 10px;
+        background: #f8f9fa;
       }
 
       .remove-image {
         position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 28px;
-        height: 28px;
+        top: 12px;
+        right: 12px;
+        width: 32px;
+        height: 32px;
         border-radius: 50%;
         border: none;
         background: rgba(0, 0, 0, 0.6);
@@ -720,6 +739,10 @@ const code = 'exemplo';
         justify-content: center;
         transition: background 0.2s;
 
+        .material-symbols-outlined {
+          font-size: 18px;
+        }
+
         &:hover {
           background: rgba(220, 53, 69, 0.9);
         }
@@ -727,10 +750,16 @@ const code = 'exemplo';
     }
 
     .file-info {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
       margin-top: 0.75rem;
       color: #28a745;
       font-size: 0.85rem;
+
+      .material-symbols-outlined {
+        font-size: 16px;
+      }
     }
 
     .slug-input {
@@ -832,32 +861,50 @@ const code = 'exemplo';
       }
     }
 
-    /* Produtos Vinculados */
+    /* Produtos Vinculados - Área Principal */
+    .products-card {
+      h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        .material-symbols-outlined {
+          font-size: 1.25rem;
+        }
+      }
+    }
+
     .linked-products {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
     }
 
     .linked-product {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.5rem;
+      padding: 0.75rem;
       background: #f8f9fa;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid #e0e0e0;
+      transition: all 0.2s;
+
+      &:hover {
+        border-color: #667eea;
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.1);
+      }
 
       &.featured {
         border-color: #ffc107;
-        background: #fffbeb;
+        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
       }
 
       .product-image {
-        width: 40px;
-        height: 40px;
-        border-radius: 6px;
+        width: 50px;
+        height: 50px;
+        border-radius: 8px;
         overflow: hidden;
         background: #e0e0e0;
         display: flex;
@@ -872,7 +919,8 @@ const code = 'exemplo';
         }
 
         .no-image {
-          font-size: 1.25rem;
+          font-size: 1.5rem;
+          color: #888;
         }
       }
 
@@ -882,22 +930,29 @@ const code = 'exemplo';
 
         .product-name {
           display: block;
-          font-size: 0.85rem;
+          font-size: 0.9rem;
           font-weight: 500;
           color: #333;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+          margin-bottom: 0.25rem;
         }
 
         .featured-badge {
-          display: inline-block;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.25rem;
           font-size: 0.7rem;
           color: #856404;
           background: #fff3cd;
-          padding: 0.1rem 0.4rem;
+          padding: 0.15rem 0.5rem;
           border-radius: 4px;
           margin-right: 0.5rem;
+
+          .material-symbols-outlined {
+            font-size: 12px;
+          }
         }
 
         .product-position {
@@ -908,66 +963,101 @@ const code = 'exemplo';
 
       .product-actions {
         display: flex;
-        gap: 0.25rem;
+        gap: 0.5rem;
 
         button {
-          width: 28px;
-          height: 28px;
+          width: 32px;
+          height: 32px;
           border: none;
-          border-radius: 4px;
+          border-radius: 6px;
           cursor: pointer;
-          font-size: 0.8rem;
           display: flex;
           align-items: center;
           justify-content: center;
+          transition: all 0.2s;
+
+          .material-symbols-outlined {
+            font-size: 18px;
+          }
         }
 
         .btn-edit-small {
           background: #e3f2fd;
+          color: #1976d2;
           &:hover { background: #bbdefb; }
         }
 
         .btn-remove-small {
           background: #ffebee;
+          color: #d32f2f;
           &:hover { background: #ffcdd2; }
         }
       }
     }
 
     .no-products {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
       color: #888;
-      font-size: 0.85rem;
+      font-size: 0.9rem;
       text-align: center;
-      padding: 1rem;
+      padding: 2rem;
       background: #f8f9fa;
-      border-radius: 8px;
-      margin-bottom: 1rem;
+      border-radius: 10px;
+      margin-bottom: 1.5rem;
+      border: 1px dashed #e0e0e0;
+
+      .material-symbols-outlined {
+        font-size: 2.5rem;
+        color: #ccc;
+      }
+
+      p {
+        margin: 0;
+      }
     }
 
     .add-product-section {
       .product-search {
         position: relative;
 
+        .search-icon {
+          position: absolute;
+          left: 0.75rem;
+          top: 50%;
+          transform: translateY(-50%);
+          color: #888;
+          font-size: 20px;
+        }
+
         input {
           width: 100%;
-          padding: 0.6rem 2rem 0.6rem 0.75rem;
+          padding: 0.75rem 2.5rem 0.75rem 2.5rem;
           border: 1px solid #e0e0e0;
-          border-radius: 6px;
-          font-size: 0.9rem;
+          border-radius: 8px;
+          font-size: 0.95rem;
           box-sizing: border-box;
 
           &:focus {
             outline: none;
             border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
           }
         }
 
-        .searching {
+        .searching-spinner {
           position: absolute;
           right: 0.75rem;
           top: 50%;
           transform: translateY(-50%);
-          animation: pulse 1s infinite;
+          width: 18px;
+          height: 18px;
+          border: 2px solid #e0e0e0;
+          border-top-color: #667eea;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
         }
       }
 
@@ -975,18 +1065,19 @@ const code = 'exemplo';
         margin-top: 0.5rem;
         background: white;
         border: 1px solid #e0e0e0;
-        border-radius: 6px;
-        max-height: 200px;
+        border-radius: 8px;
+        max-height: 250px;
         overflow-y: auto;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 
         .search-result {
-          padding: 0.6rem 0.75rem;
+          padding: 0.75rem 1rem;
           cursor: pointer;
           border-bottom: 1px solid #f0f0f0;
           display: flex;
           flex-direction: column;
           gap: 0.15rem;
+          transition: background 0.15s;
 
           &:last-child { border-bottom: none; }
           &:hover { background: #f8f9ff; }
@@ -1005,73 +1096,124 @@ const code = 'exemplo';
 
       .add-product-form {
         margin-top: 1rem;
-        padding: 1rem;
-        background: #f8f9ff;
-        border-radius: 8px;
+        padding: 1.25rem;
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f4ff 100%);
+        border-radius: 10px;
         border: 1px solid #e0e0f0;
 
         h4 {
-          margin: 0 0 0.75rem;
-          font-size: 0.9rem;
+          margin: 0 0 1rem;
+          font-size: 0.95rem;
           color: #333;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+
+          .material-symbols-outlined {
+            font-size: 20px;
+            color: #667eea;
+          }
         }
 
         .mini-form {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 1rem;
+
           .mini-form-row {
-            margin-bottom: 0.75rem;
+            &:nth-child(3), &:nth-child(4), &:nth-child(5) {
+              grid-column: span 2;
+            }
 
             label {
               display: block;
-              font-size: 0.8rem;
-              color: #666;
-              margin-bottom: 0.25rem;
+              font-size: 0.85rem;
+              color: #555;
+              margin-bottom: 0.35rem;
+              font-weight: 500;
             }
 
             input[type="text"],
             input[type="number"],
             textarea {
               width: 100%;
-              padding: 0.5rem;
+              padding: 0.6rem 0.75rem;
               border: 1px solid #e0e0e0;
-              border-radius: 4px;
-              font-size: 0.85rem;
+              border-radius: 6px;
+              font-size: 0.9rem;
               box-sizing: border-box;
+              background: white;
+
+              &:focus {
+                outline: none;
+                border-color: #667eea;
+              }
             }
 
-            input[type="checkbox"] {
-              margin-right: 0.5rem;
+            &.checkbox-row {
+              label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                cursor: pointer;
+                padding: 0.5rem;
+                background: white;
+                border-radius: 6px;
+                border: 1px solid #e0e0e0;
+                
+                input[type="checkbox"] {
+                  width: 18px;
+                  height: 18px;
+                  cursor: pointer;
+                }
+
+                .material-symbols-outlined {
+                  font-size: 18px;
+                  color: #ffc107;
+                }
+              }
             }
           }
 
           .mini-form-actions {
+            grid-column: span 2;
             display: flex;
-            gap: 0.5rem;
+            gap: 0.75rem;
             justify-content: flex-end;
-            margin-top: 1rem;
+            margin-top: 0.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e0e0f0;
 
             button {
-              padding: 0.5rem 1rem;
+              padding: 0.6rem 1.25rem;
               border: none;
-              border-radius: 4px;
-              font-size: 0.85rem;
+              border-radius: 6px;
+              font-size: 0.9rem;
+              font-weight: 500;
               cursor: pointer;
+              transition: all 0.2s;
             }
 
             .btn-cancel-small {
-              background: #f0f0f0;
+              background: white;
               color: #333;
-              &:hover { background: #e0e0e0; }
+              border: 1px solid #e0e0e0;
+              &:hover { background: #f0f0f0; }
             }
 
             .btn-confirm-small {
-              background: #667eea;
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
               color: white;
-              &:hover:not(:disabled) { background: #5a6fd6; }
+              &:hover:not(:disabled) { opacity: 0.9; }
               &:disabled { opacity: 0.7; cursor: not-allowed; }
             }
           }
         }
       }
+    }
+
+    @keyframes spin {
+      to { transform: translateY(-50%) rotate(360deg); }
     }
 
     @keyframes pulse {
@@ -1207,7 +1349,7 @@ export class PostFormComponent implements OnInit {
         this.loadPostProducts(blogSlug, postSlug);
       },
       error: () => {
-        this.router.navigate(['/admin/posts']);
+        this.router.navigate(['/admin/blogs', this.blogSlug()]);
       },
     });
   }
@@ -1276,7 +1418,7 @@ export class PostFormComponent implements OnInit {
       this.saving.set(true);
       this.adminApi.publishPost(post.blogSlug, post.slug).subscribe({
         next: () => {
-          this.router.navigate(['/admin/posts']);
+          this.router.navigate(['/admin/blogs', this.blogSlug()]);
         },
         error: (err) => {
           this.saving.set(false);
@@ -1395,7 +1537,7 @@ export class PostFormComponent implements OnInit {
 
       this.adminApi.updatePost(this.post()!.blogSlug, this.post()!.slug, request).subscribe({
         next: () => {
-          this.router.navigate(['/admin/posts'], { queryParams: { blog: this.blogSlug() } });
+          this.router.navigate(['/admin/blogs', this.blogSlug()]);
         },
         error: (err) => {
           this.saving.set(false);
@@ -1415,7 +1557,7 @@ export class PostFormComponent implements OnInit {
 
       this.adminApi.createPost(this.blogSlug(), request).subscribe({
         next: () => {
-          this.router.navigate(['/admin/posts'], { queryParams: { blog: this.blogSlug() } });
+          this.router.navigate(['/admin/blogs', this.blogSlug()]);
         },
         error: (err) => {
           this.saving.set(false);

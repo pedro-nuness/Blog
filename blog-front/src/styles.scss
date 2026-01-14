@@ -1,16 +1,67 @@
 /* Global Styles */
 
+/*
+ * Default CSS Variables - White Label Theme
+ * These are fallback values that will be overridden by backend variables
+ * when the ThemeService loads the blog configuration.
+ */
 :root {
+  /* Primary Colors */
   --primary-color: #667eea;
   --primary-dark: #764ba2;
+  --secondary-color: #764ba2;
+  --accent-color: #f093fb;
+  
+  /* Text Colors */
   --text-color: #1a1a2e;
-  --text-secondary: #666;
-  --border-color: #e0e0e0;
+  --text-secondary: #666666;
+  --text-muted: #888888;
+  
+  /* Background Colors */
   --background-color: #f5f7fa;
   --card-background: #ffffff;
+  --surface-color: #ffffff;
+  
+  /* Border & Dividers */
+  --border-color: #e0e0e0;
+  
+  /* Status Colors */
   --success-color: #28a745;
   --error-color: #dc3545;
   --warning-color: #ffc107;
+  --info-color: #17a2b8;
+  
+  /* Typography */
+  --font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-base: 16px;
+  --line-height-base: 1.6;
+  
+  /* Spacing */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  
+  /* Border Radius */
+  --border-radius-sm: 4px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --border-radius-xl: 16px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  
+  /* Layout */
+  --container-max-width: 1200px;
+  --header-height: 64px;
+  
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 300ms ease;
+  --transition-slow: 500ms ease;
 }
 
 * {
@@ -20,16 +71,16 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: var(--font-size-base, 16px);
   scroll-behavior: smooth;
 }
 
 body {
-  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-family, 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif);
   color: var(--text-color);
   background-color: var(--background-color);
-  line-height: 1.6;
+  line-height: var(--line-height-base, 1.6);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

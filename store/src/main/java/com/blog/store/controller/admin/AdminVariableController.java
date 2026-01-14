@@ -25,13 +25,13 @@ public class AdminVariableController {
     private final VariableService variableService;
 
     @GetMapping("/global")
-    @Operation(summary = "Get global variables", description = "Get all global theme variables")
+    @Operation(summary = "Get global variables", description = "Get all global variables (templates for new blogs)")
     public ResponseEntity<List<VariableResponse>> getGlobalVariables() {
         return ResponseEntity.ok(variableService.getGlobalVariables());
     }
 
     @GetMapping("/blog/{blogId}")
-    @Operation(summary = "Get blog variables", description = "Get all variables for a specific blog")
+    @Operation(summary = "Get blog variables", description = "Get all variables for a specific blog (including system variables)")
     public ResponseEntity<List<VariableResponse>> getBlogVariables(@PathVariable UUID blogId) {
         return ResponseEntity.ok(variableService.getBlogVariables(blogId));
     }

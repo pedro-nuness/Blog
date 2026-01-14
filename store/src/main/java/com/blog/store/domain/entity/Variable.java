@@ -42,6 +42,10 @@ public class Variable {
     @Column(length = 500)
     private String description;
 
+    @Column(name = "is_system", nullable = false)
+    @Builder.Default
+    private Boolean isSystem = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

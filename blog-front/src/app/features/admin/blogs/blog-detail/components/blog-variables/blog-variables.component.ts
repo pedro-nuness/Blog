@@ -12,7 +12,7 @@ import { VariableResponse } from '../../../../../../core/models';
       <div class="tab-header">
         <div>
           <h3>Variáveis do Blog</h3>
-          <p>Sobrescreva variáveis globais para este blog</p>
+          <p>Configure o tema white-label deste blog</p>
         </div>
         <button class="btn-add" (click)="add.emit()">+ Nova Variável</button>
       </div>
@@ -23,12 +23,19 @@ import { VariableResponse } from '../../../../../../core/models';
       } @else {
         <div class="variables-grid">
           @for (variable of variables(); track variable.id) {
-            <div class="variable-card">
+            <div class="variable-card" [class.system-variable]="variable.isSystem">
               <div class="variable-header">
-                <code class="variable-key">{{ variable.key }}</code>
+                <div class="variable-key-wrapper">
+                  @if (variable.isSystem) {
+                    <span class="system-badge" title="Variável do sistema"><span class="material-symbols-outlined">lock</span></span>
+                  }
+                  <code class="variable-key">{{ variable.key }}</code>
+                </div>
                 <div class="variable-actions">
                   <button (click)="edit.emit(variable)" class="btn-icon"><span class="material-symbols-outlined">edit</span></button>
-                  <button (click)="delete.emit(variable)" class="btn-icon btn-icon-delete"><span class="material-symbols-outlined">delete</span></button>
+                  @if (!variable.isSystem) {
+                    <button (click)="delete.emit(variable)" class="btn-icon btn-icon-delete"><span class="material-symbols-outlined">delete</span></button>
+                  }
                 </div>
               </div>
               <div class="variable-value">
@@ -44,8 +51,8 @@ import { VariableResponse } from '../../../../../../core/models';
           } @empty {
             <div class="empty-state">
               <span class="empty-icon material-symbols-outlined">palette</span>
-              <h4>Nenhuma variável específica</h4>
-              <p>Este blog usa as variáveis globais.</p>
+              <h4>Nenhuma variável configurada</h4>
+              <p>Este blog não possui variáveis de tema.</p>
               <button class="btn-add-empty" (click)="add.emit()">+ Criar variável</button>
             </div>
           }

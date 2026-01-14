@@ -40,7 +40,7 @@ public class BlogService {
         Blog blog = blogMapper.toEntity(request);
         Blog savedBlog = blogRepository.save(blog);
         
-        // Inherit global variables
+        // Copy global variables to this blog (white-label theme)
         variableService.copyGlobalVariablesToBlog(savedBlog.getId());
         
         log.info("Created new blog with slug: {}", savedBlog.getSlug());

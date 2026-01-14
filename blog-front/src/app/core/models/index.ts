@@ -140,6 +140,7 @@ export interface VariableResponse {
   blogId: string | null;
   blogSlug: string | null;
   description: string;
+  isSystem: boolean;
   createdAt: string;
   updatedAt: string;
 }
