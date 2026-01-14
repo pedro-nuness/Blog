@@ -31,10 +31,14 @@ public class VariableService {
     @Transactional
     public VariableResponse createOrUpdateVariable(VariableRequest request) {
         Variable variable;
+        boolean isNewGlobalVariable = false;
 
         if (request.getScope() == VariableScope.GLOBAL) {
             variable = variableRepository.findByKeyAndScopeAndBlogIsNull(request.getKey(), VariableScope.GLOBAL)
                     .orElse(null);
+            if (variable == null) {
+                isNewGlobalVariable = true;
+            }
         } else {
             if (request.getBlogId() == null) {
                 throw new IllegalArgumentException("Blog ID is required for BLOG scope variables");
@@ -59,6 +63,12 @@ public class VariableService {
 
         Variable savedVariable = variableRepository.save(variable);
         log.info("Saved variable '{}' with scope {}", request.getKey(), request.getScope());
+        
+        // If this is a new global variable, propagate to all existing blogs
+        if (isNewGlobalVariable) {
+            propagateGlobalVariableToAllBlogs(savedVariable);
+        }
+        
         return variableMapper.toResponse(savedVariable);
     }
 
@@ -107,8 +117,15 @@ public class VariableService {
     public void deleteVariable(UUID id) {
         Variable variable = variableRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Variable", "id", id));
-        variableRepository.delete(variable);
-        log.info("Deleted variable with id: {}", id);
+        
+        // If it's a global variable, delete all blog copies with same key
+        if (variable.getScope() == VariableScope.GLOBAL) {
+            variableRepository.deleteByKey(variable.getKey());
+            log.info("Deleted global variable '{}' and all blog copies", variable.getKey());
+        } else {
+            variableRepository.delete(variable);
+            log.info("Deleted variable with id: {}", id);
+        }
     }
 
     @CacheEvict(value = "blog-config", allEntries = true)
@@ -124,5 +141,57 @@ public class VariableService {
         }
         variableRepository.delete(variable);
         log.info("Deleted variable '{}' for blog {}", key, blogId);
+    }
+
+    /**
+     * Copy all global variables to a specific blog.
+     * Used when a new blog is created to inherit global variables.
+     */
+    @Transactional
+    public void copyGlobalVariablesToBlog(UUID blogId) {
+        Blog blog = blogRepository.findById(blogId)
+                .orElseThrow(() -> new ResourceNotFoundException("Blog", "id", blogId));
+        
+        List<Variable> globalVariables = variableRepository.findGlobalVariables();
+        
+        for (Variable globalVar : globalVariables) {
+            // Check if blog already has this variable
+            Optional<Variable> existing = variableRepository.findByKeyAndBlogId(globalVar.getKey(), blogId);
+            if (existing.isEmpty()) {
+                Variable blogVar = Variable.builder()
+                        .key(globalVar.getKey())
+                        .value(globalVar.getValue())
+                        .description(globalVar.getDescription())
+                        .scope(VariableScope.BLOG)
+                        .blog(blog)
+                        .build();
+                variableRepository.save(blogVar);
+            }
+        }
+        log.info("Copied {} global variables to blog {}", globalVariables.size(), blogId);
+    }
+
+    /**
+     * Propagate a global variable to all existing blogs that don't have it.
+     * Used when a new global variable is created.
+     */
+    @Transactional
+    public void propagateGlobalVariableToAllBlogs(Variable globalVariable) {
+        List<Blog> allBlogs = blogRepository.findAll();
+        
+        for (Blog blog : allBlogs) {
+            Optional<Variable> existing = variableRepository.findByKeyAndBlogId(globalVariable.getKey(), blog.getId());
+            if (existing.isEmpty()) {
+                Variable blogVar = Variable.builder()
+                        .key(globalVariable.getKey())
+                        .value(globalVariable.getValue())
+                        .description(globalVariable.getDescription())
+                        .scope(VariableScope.BLOG)
+                        .blog(blog)
+                        .build();
+                variableRepository.save(blogVar);
+            }
+        }
+        log.info("Propagated global variable '{}' to {} blogs", globalVariable.getKey(), allBlogs.size());
     }
 }

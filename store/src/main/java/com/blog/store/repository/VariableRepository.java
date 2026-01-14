@@ -29,4 +29,8 @@ public interface VariableRepository extends JpaRepository<Variable, UUID> {
     List<Variable> findGlobalVariables();
 
     void deleteByBlogId(UUID blogId);
+    
+    void deleteByKey(String key);
+    
+    long countByKey(String key);
 }

@@ -39,6 +39,10 @@ public class BlogService {
 
         Blog blog = blogMapper.toEntity(request);
         Blog savedBlog = blogRepository.save(blog);
+        
+        // Inherit global variables
+        variableService.copyGlobalVariablesToBlog(savedBlog.getId());
+        
         log.info("Created new blog with slug: {}", savedBlog.getSlug());
         return blogMapper.toResponse(savedBlog);
     }

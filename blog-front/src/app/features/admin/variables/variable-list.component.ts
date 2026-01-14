@@ -186,6 +186,33 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
           </div>
         </div>
       }
+
+      <!-- Modal de Confirmação de Exclusão -->
+      @if (showDeleteModal()) {
+        <div class="modal-overlay" (click)="closeDeleteModal()">
+          <div class="modal modal-delete" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h2><span class="material-symbols-outlined">warning</span> Confirmar Exclusão</h2>
+              <button class="btn-close" (click)="closeDeleteModal()">✕</button>
+            </div>
+            <div class="modal-body">
+              <p class="delete-warning">
+                Você está prestes a excluir a variável global <strong>{{ variableToDelete()?.key }}</strong>.
+              </p>
+              <p class="delete-info">
+                <span class="material-symbols-outlined">info</span>
+                <span>Esta ação irá remover esta variável de <strong>todos os blogs</strong> que a utilizam.</span>
+              </p>
+              <div class="modal-actions">
+                <button type="button" class="btn-cancel" (click)="closeDeleteModal()">Cancelar</button>
+                <button type="button" class="btn-delete-confirm" (click)="confirmDelete()" [disabled]="deleting()">
+                  {{ deleting() ? 'Excluindo...' : 'Excluir de Todos' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
   styles: `
@@ -586,6 +613,55 @@ type VariableType = 'text' | 'color' | 'number' | 'url';
           cursor: not-allowed;
         }
       }
+
+      .btn-delete-confirm {
+        background: #dc3545;
+        color: white;
+
+        &:hover:not(:disabled) {
+          background: #c82333;
+        }
+
+        &:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+      }
+    }
+
+    .modal-delete {
+      .delete-warning {
+        margin: 0 0 1rem;
+        font-size: 1rem;
+        color: #333;
+        line-height: 1.5;
+
+        strong {
+          color: #1a1a2e;
+        }
+      }
+
+      .delete-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 1rem;
+        background: #fff3cd;
+        border-radius: 8px;
+        color: #856404;
+        margin-bottom: 1rem;
+
+        .material-symbols-outlined {
+          font-size: 1.25rem;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        span:not(.material-symbols-outlined) {
+          flex: 1;
+          line-height: 1.5;
+        }
+      }
     }
   `,
 })
@@ -599,6 +675,9 @@ export class VariableListComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly showModal = signal(false);
   readonly editingVariable = signal<VariableResponse | null>(null);
+  readonly showDeleteModal = signal(false);
+  readonly variableToDelete = signal<VariableResponse | null>(null);
+  readonly deleting = signal(false);
 
   variableType: VariableType = 'text';
 
@@ -668,11 +747,30 @@ export class VariableListComponent implements OnInit {
   }
 
   deleteVariable(variable: VariableResponse): void {
-    if (confirm(`Excluir a variável "${variable.key}"?`)) {
-      this.adminApi.deleteVariable(variable.id).subscribe({
-        next: () => this.loadVariables(),
-      });
-    }
+    this.variableToDelete.set(variable);
+    this.showDeleteModal.set(true);
+  }
+
+  closeDeleteModal(): void {
+    this.showDeleteModal.set(false);
+    this.variableToDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const variable = this.variableToDelete();
+    if (!variable) return;
+
+    this.deleting.set(true);
+    this.adminApi.deleteVariable(variable.id).subscribe({
+      next: () => {
+        this.deleting.set(false);
+        this.closeDeleteModal();
+        this.loadVariables();
+      },
+      error: () => {
+        this.deleting.set(false);
+      }
+    });
   }
 
   onSubmit(): void {
