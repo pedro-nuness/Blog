@@ -6,6 +6,23 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 
 The system is a "Read-Heavy" SaaS where multiple niche blogs exist on a single codebase. The core goals are extreme SEO performance, dynamic theming (without code deploys), and high-performance content rendering.
 
+## CRITICAL: Database Migration Pattern
+
+**IMPORTANT:** Flyway migrations (V1, V2, V3, etc.) do NOT work reliably in Docker. The ONLY migration file that works is `store/docker/init-db.sql`.
+
+When adding new database tables or schema changes:
+1. **DO NOT** rely on Flyway migration files (src/main/resources/db/migration/V*__*.sql)
+2. **ALWAYS** add new tables/columns directly to `store/docker/init-db.sql`
+3. **ALWAYS** add a corresponding entry to the `flyway_schema_history` table in init-db.sql to mark the migration as applied
+4. After modifying init-db.sql, run: `docker compose down -v && docker compose up -d --build`
+
+Example of marking a migration as applied in init-db.sql:
+```sql
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 4, '4', 'Add Categories And Contact', 'SQL', 'V4__Add_Categories_And_Contact.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '4');
+```
+
 ## TypeScript Best Practices
 
 - Use strict type checking

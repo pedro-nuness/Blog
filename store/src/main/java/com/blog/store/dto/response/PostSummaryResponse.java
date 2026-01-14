@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,5 +26,7 @@ public class PostSummaryResponse {
     private Instant publishedAt;
     private UUID featuredImageId;
     private String authorName;
+    private List<String> categories;
+    private Boolean featured;
     private Map<String, Object> seoMetadata;
 }

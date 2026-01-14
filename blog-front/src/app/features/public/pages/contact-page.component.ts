@@ -24,26 +24,37 @@ import { environment } from '../../../../environments/environment';
             <form class="contact-form" (ngSubmit)="submitForm()">
               <div class="form-row">
                 <div class="form-group">
-                  <label for="name">Nome *</label>
+                  <label for="name">Nome * <span class="char-hint">(2-200 caracteres)</span></label>
                   <input 
                     type="text" 
                     id="name" 
                     [(ngModel)]="formData.name"
                     name="name"
                     required
+                    minlength="2"
+                    maxlength="200"
                     placeholder="Seu nome completo"
+                    #nameInput="ngModel"
                   />
+                  @if (nameInput.touched && nameInput.errors?.['minlength']) {
+                    <span class="field-error">Nome deve ter pelo menos 2 caracteres</span>
+                  }
                 </div>
                 <div class="form-group">
-                  <label for="email">Email *</label>
+                  <label for="email">Email * <span class="char-hint">(máx. 200 caracteres)</span></label>
                   <input 
                     type="email" 
                     id="email" 
                     [(ngModel)]="formData.email"
                     name="email"
                     required
+                    maxlength="200"
                     placeholder="seu@email.com"
+                    #emailInput="ngModel"
                   />
+                  @if (emailInput.touched && emailInput.errors?.['email']) {
+                    <span class="field-error">Email inválido</span>
+                  }
                 </div>
               </div>
 
@@ -53,7 +64,8 @@ import { environment } from '../../../../environments/environment';
                   id="subject" 
                   [(ngModel)]="formData.subject"
                   name="subject"
-                  required>
+                  required
+                  #subjectInput="ngModel">
                   <option value="">Selecione um assunto</option>
                   <option value="duvida">Dúvida sobre o conteúdo</option>
                   <option value="parceria">Proposta de parceria</option>
@@ -61,18 +73,32 @@ import { environment } from '../../../../environments/environment';
                   <option value="sugestao">Sugestão de tema</option>
                   <option value="outro">Outro</option>
                 </select>
+                @if (subjectInput.touched && subjectInput.errors?.['required']) {
+                  <span class="field-error">Selecione um assunto</span>
+                }
               </div>
 
               <div class="form-group">
-                <label for="message">Mensagem *</label>
+                <label for="message">Mensagem * <span class="char-hint">(10-5000 caracteres)</span></label>
                 <textarea 
                   id="message" 
                   [(ngModel)]="formData.message"
                   name="message"
                   required
+                  minlength="10"
+                  maxlength="5000"
                   rows="6"
                   placeholder="Digite sua mensagem aqui..."
+                  #messageInput="ngModel"
                 ></textarea>
+                <div class="textarea-footer">
+                  <span class="char-counter" [class.warning]="formData.message.length > 4500" [class.error]="formData.message.length >= 5000">
+                    {{ formData.message.length }}/5000
+                  </span>
+                  @if (messageInput.touched && messageInput.errors?.['minlength']) {
+                    <span class="field-error">Mensagem deve ter pelo menos 10 caracteres</span>
+                  }
+                </div>
               </div>
 
               <button type="submit" class="submit-btn" [disabled]="submitting()">
@@ -89,6 +115,13 @@ import { environment } from '../../../../environments/environment';
                 <div class="success-message">
                   <span class="material-symbols-outlined">check_circle</span>
                   Mensagem enviada com sucesso! Retornaremos em breve.
+                </div>
+              }
+
+              @if (submitError()) {
+                <div class="error-message">
+                  <span class="material-symbols-outlined">error</span>
+                  {{ submitError() }}
                 </div>
               }
             </form>
@@ -133,24 +166,24 @@ import { environment } from '../../../../environments/environment';
             <div class="info-card social">
               <h3>Siga-nos nas redes</h3>
               <div class="social-links">
-                @if (socialFacebook()) {
+                @if (socialFacebook().trim()) {
                   <a [href]="socialFacebook()" target="_blank" rel="noopener" class="social-link" aria-label="Facebook">
-                    <span class="material-symbols-outlined">facebook</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/facebook.svg'); mask-image: url('/facebook.svg');"></span>
                   </a>
                 }
-                @if (socialInstagram()) {
+                @if (socialInstagram().trim()) {
                   <a [href]="socialInstagram()" target="_blank" rel="noopener" class="social-link" aria-label="Instagram">
-                    <span class="material-symbols-outlined">photo_camera</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/instagram.svg'); mask-image: url('/instagram.svg');"></span>
                   </a>
                 }
-                @if (socialTwitter()) {
+                @if (socialTwitter().trim()) {
                   <a [href]="socialTwitter()" target="_blank" rel="noopener" class="social-link" aria-label="Twitter">
-                    <span class="material-symbols-outlined">tag</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/x.svg'); mask-image: url('/x.svg');"></span>
                   </a>
                 }
-                @if (socialYoutube()) {
+                @if (socialYoutube().trim()) {
                   <a [href]="socialYoutube()" target="_blank" rel="noopener" class="social-link" aria-label="YouTube">
-                    <span class="material-symbols-outlined">play_circle</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/youtube.svg'); mask-image: url('/youtube.svg');"></span>
                   </a>
                 }
               </div>
@@ -277,6 +310,42 @@ import { environment } from '../../../../environments/environment';
           cursor: pointer;
         }
       }
+
+      .char-hint {
+        font-weight: 400;
+        font-size: 0.8rem;
+        color: var(--text-muted, #888);
+      }
+
+      .field-error {
+        display: block;
+        font-size: 0.85rem;
+        color: var(--error-color, #dc3545);
+        margin-top: var(--spacing-xs, 0.25rem);
+      }
+
+      .textarea-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: var(--spacing-xs, 0.25rem);
+        flex-wrap: wrap;
+        gap: var(--spacing-sm, 0.5rem);
+      }
+
+      .char-counter {
+        font-size: 0.85rem;
+        color: var(--text-muted, #888);
+        
+        &.warning {
+          color: var(--warning-color, #ffc107);
+        }
+        
+        &.error {
+          color: var(--error-color, #dc3545);
+          font-weight: 600;
+        }
+      }
     }
 
     .submit-btn {
@@ -329,6 +398,22 @@ import { environment } from '../../../../environments/environment';
       border: 1px solid var(--success-color, #28a745);
       border-radius: var(--border-radius-md, 8px);
       color: var(--success-color, #28a745);
+
+      span {
+        font-size: 1.5rem;
+      }
+    }
+
+    .error-message {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-sm, 0.5rem);
+      margin-top: var(--spacing-md, 1rem);
+      padding: var(--spacing-md, 1rem);
+      background: rgba(220, 53, 69, 0.1);
+      border: 1px solid var(--error-color, #dc3545);
+      border-radius: var(--border-radius-md, 8px);
+      color: var(--error-color, #dc3545);
 
       span {
         font-size: 1.5rem;
@@ -411,9 +496,26 @@ import { environment } from '../../../../environments/environment';
 
       &:hover {
         background: var(--primary-color, #667eea);
-        color: white;
         transform: translateY(-2px);
+
+        .social-icon {
+          background-color: white;
+        }
       }
+    }
+
+    .social-icon {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      background-color: var(--text-color, #1a1a2e);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      transition: background-color var(--transition-normal, 0.2s);
     }
 
     .faq-list {
@@ -519,6 +621,8 @@ export class ContactPageComponent implements OnInit {
     return '';
   }
 
+  readonly submitError = signal<string | null>(null);
+
   submitForm(): void {
     if (!this.formData.name || !this.formData.email || !this.formData.subject || !this.formData.message) {
       return;
@@ -526,23 +630,37 @@ export class ContactPageComponent implements OnInit {
 
     this.submitting.set(true);
     this.submitSuccess.set(false);
+    this.submitError.set(null);
 
-    // Simulate form submission
-    setTimeout(() => {
-      console.log('Contact form submitted:', this.formData);
-      this.submitting.set(false);
-      this.submitSuccess.set(true);
-      
-      // Reset form
-      this.formData = {
-        name: '',
-        email: '',
-        subject: '',
-        message: '',
-      };
+    this.publicApi.submitContactMessage(this.blogSlug, this.formData).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.submitSuccess.set(true);
+        
+        // Reset form
+        this.formData = {
+          name: '',
+          email: '',
+          subject: '',
+          message: '',
+        };
 
-      // Hide success message after 5 seconds
-      setTimeout(() => this.submitSuccess.set(false), 5000);
-    }, 1500);
+        // Hide success message after 5 seconds
+        setTimeout(() => this.submitSuccess.set(false), 5000);
+      },
+      error: (err) => {
+        this.submitting.set(false);
+        let errorMsg = 'Erro ao enviar mensagem. Tente novamente.';
+        
+        if (err.status === 429) {
+          errorMsg = 'Você atingiu o limite de mensagens. Tente novamente em 24 horas.';
+        } else if (err.error?.message) {
+          errorMsg = err.error.message;
+        }
+        
+        this.submitError.set(errorMsg);
+        setTimeout(() => this.submitError.set(null), 8000);
+      }
+    });
   }
 }

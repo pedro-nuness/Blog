@@ -11,7 +11,8 @@ import {
   CreateProductRequest,
   CreatePostRequest,
   VariableRequest,
-  BlogStatsResponse
+  BlogStatsResponse,
+  ContactMessageResponse
 } from '../../../../core/models';
 import {
   BlogSettingsComponent,
@@ -19,13 +20,15 @@ import {
   BlogProductsComponent,
   BlogPostsComponent,
   BlogStatsComponent,
+  BlogContactsComponent,
   VariableModalComponent,
   ProductModalComponent,
   PostModalComponent,
+  ContactDetailModalComponent,
   DeleteBlogModalComponent
 } from './components';
 
-type Tab = 'overview' | 'settings' | 'variables' | 'products' | 'posts';
+type Tab = 'overview' | 'settings' | 'variables' | 'products' | 'posts' | 'contacts';
 
 interface Pagination {
   totalPages: number;
@@ -46,9 +49,11 @@ interface Pagination {
     BlogProductsComponent,
     BlogPostsComponent,
     BlogStatsComponent,
+    BlogContactsComponent,
     VariableModalComponent,
     ProductModalComponent,
     PostModalComponent,
+    ContactDetailModalComponent,
     DeleteBlogModalComponent
   ],
   templateUrl: './blog-detail.component.html',
@@ -111,6 +116,18 @@ export class BlogDetailComponent implements OnInit {
   savingPost = signal(false);
   postError = signal<string | null>(null);
 
+  // Contacts
+  contacts = signal<ContactMessageResponse[]>([]);
+  loadingContacts = signal(false);
+  contactsPagination = signal<Pagination | null>(null);
+  contactsCurrentPage = signal(0);
+  contactsFilter = signal<string>('');
+  pendingContactsCount = signal(0);
+  
+  showContactModal = signal(false);
+  selectedContact = signal<ContactMessageResponse | null>(null);
+  savingContact = signal(false);
+
   // Delete
   showDeleteModal = signal(false);
   deleting = signal(false);
@@ -154,6 +171,8 @@ export class BlogDetailComponent implements OnInit {
         this.loadStats();
         this.loadProducts();
         this.loadPosts();
+        this.loadContacts();
+        this.loadPendingContactsCount();
       }
     });
   }
@@ -456,6 +475,78 @@ export class BlogDetailComponent implements OnInit {
         this.savingPost.set(false);
         this.postError.set(err.error?.message || 'Erro ao criar post');
       }
+    });
+  }
+
+  // ===== Contacts =====
+  loadContacts(page: number = 0): void {
+    this.loadingContacts.set(true);
+    this.contactsCurrentPage.set(page);
+    const status = this.contactsFilter() || undefined;
+    this.adminApi.getContactMessages(this.slug(), page, 12, status).subscribe({
+      next: (res) => {
+        this.contacts.set(res.content || []);
+        this.contactsPagination.set({
+          totalPages: res.totalPages || 1,
+          totalElements: res.totalElements || 0,
+          first: res.first ?? true,
+          last: res.last ?? true
+        });
+        this.loadingContacts.set(false);
+      },
+      error: () => this.loadingContacts.set(false)
+    });
+  }
+
+  loadPendingContactsCount(): void {
+    this.adminApi.countPendingContactMessages(this.slug()).subscribe({
+      next: (res) => this.pendingContactsCount.set(res.count),
+      error: () => {}
+    });
+  }
+
+  onContactsFilterChange(status: string): void {
+    this.contactsFilter.set(status);
+    this.loadContacts(0);
+  }
+
+  viewContact(contact: ContactMessageResponse): void {
+    this.selectedContact.set(contact);
+    this.showContactModal.set(true);
+  }
+
+  closeContactModal(): void {
+    this.showContactModal.set(false);
+    this.selectedContact.set(null);
+  }
+
+  saveContactUpdate(updates: { status?: string; adminNotes?: string }): void {
+    const contact = this.selectedContact();
+    if (!contact) return;
+    
+    this.savingContact.set(true);
+    this.adminApi.updateContactMessage(this.slug(), contact.id, updates).subscribe({
+      next: () => {
+        this.savingContact.set(false);
+        this.closeContactModal();
+        this.loadContacts(this.contactsCurrentPage());
+        this.loadPendingContactsCount();
+      },
+      error: (err: any) => {
+        this.savingContact.set(false);
+        alert(err.error?.message || 'Erro ao atualizar mensagem');
+      }
+    });
+  }
+
+  deleteContact(contact: ContactMessageResponse): void {
+    if (!confirm(`Excluir mensagem de "${contact.name}"?`)) return;
+    this.adminApi.deleteContactMessage(this.slug(), contact.id).subscribe({
+      next: () => {
+        this.loadContacts(this.contactsCurrentPage());
+        this.loadPendingContactsCount();
+      },
+      error: (err: any) => alert(err.error?.message || 'Erro ao excluir')
     });
   }
 }

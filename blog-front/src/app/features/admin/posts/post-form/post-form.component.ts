@@ -155,7 +155,7 @@ const code = 'exemplo';
                     <div class="dropzone-content">
                       <span class="icon material-symbols-outlined">add_photo_alternate</span>
                       <p>Clique ou arraste uma imagem</p>
-                      <small>PNG, JPG, GIF, WebP (máx. 5MB)</small>
+                      <small>PNG, JPG, GIF, WebP (máx. 20MB)</small>
                     </div>
                   }
                 </div>
@@ -1466,9 +1466,9 @@ export class PostFormComponent implements OnInit {
       return;
     }
 
-    // Validar tamanho (5MB)
-    if (file.size > 5 * 1024 * 1024) {
-      this.error.set('A imagem deve ter no máximo 5MB.');
+    // Validar tamanho (20MB)
+    if (file.size > 20 * 1024 * 1024) {
+      this.error.set('A imagem deve ter no máximo 20MB.');
       return;
     }
 

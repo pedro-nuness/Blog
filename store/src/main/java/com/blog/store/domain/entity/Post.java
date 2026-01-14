@@ -8,14 +8,17 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
 @Table(name = "posts", indexes = {
     @Index(name = "idx_post_blog_slug", columnList = "blog_id, slug", unique = true),
     @Index(name = "idx_post_status", columnList = "status"),
-    @Index(name = "idx_post_published_at", columnList = "published_at")
+    @Index(name = "idx_post_published_at", columnList = "published_at"),
+    @Index(name = "idx_post_featured", columnList = "featured")
 })
 @Getter
 @Setter
@@ -64,6 +67,19 @@ public class Post {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "featured_image_id")
     private PublicFile featuredImage;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "post_categories",
+        joinColumns = @JoinColumn(name = "post_id"),
+        inverseJoinColumns = @JoinColumn(name = "category_id")
+    )
+    @Builder.Default
+    private Set<Category> categories = new HashSet<>();
+
+    @Column(name = "featured")
+    @Builder.Default
+    private Boolean featured = false;
 
     @Column(name = "view_count")
     @Builder.Default

@@ -304,27 +304,6 @@ INSERT INTO variables (key, value, scope, blog_id, description, is_system)
 SELECT '--categories-style', 'pills', 'GLOBAL', NULL, 'Estilo das categorias (pills/tabs/dropdown)', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--categories-style' AND blog_id IS NULL);
 
--- Newsletter Section
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-enabled', 'true', 'GLOBAL', NULL, 'Exibir seção de newsletter (true/false)', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-enabled' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-title', 'Fique por dentro', 'GLOBAL', NULL, 'Título da newsletter', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-title' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-subtitle', 'Receba as melhores ofertas e novidades direto no seu email', 'GLOBAL', NULL, 'Subtítulo da newsletter', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-subtitle' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-placeholder', 'Digite seu melhor email', 'GLOBAL', NULL, 'Placeholder do campo de email', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-placeholder' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-button-text', 'Inscrever-se', 'GLOBAL', NULL, 'Texto do botão de inscrição', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-button-text' AND blog_id IS NULL);
-
 -- Footer Settings
 INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
 SELECT '--footer-bg', '#1a1a2e', 'GLOBAL', NULL, 'Cor de fundo do footer', TRUE
@@ -366,16 +345,6 @@ WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-tiktok' AND blog
 INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
 SELECT '--social-pinterest', '', 'GLOBAL', NULL, 'URL do Pinterest', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--social-pinterest' AND blog_id IS NULL);
-
--- Navigation Links (JSON format)
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--nav-links', '[{"label":"Início","url":"/"},{"label":"Sobre","url":"/sobre"},{"label":"Contato","url":"/contato"}]', 'GLOBAL', NULL, 'Links de navegação (JSON)', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--nav-links' AND blog_id IS NULL);
-
--- Footer Links (JSON format)
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--footer-links', '[{"label":"Política de Privacidade","url":"/privacidade"},{"label":"Termos de Uso","url":"/termos"}]', 'GLOBAL', NULL, 'Links do footer (JSON)', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-links' AND blog_id IS NULL);
 
 -- Contact Information
 INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
@@ -465,19 +434,6 @@ WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-cta-text' AND blog
 INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
 SELECT '--hero-text-color', '#ffffff', 'GLOBAL', NULL, 'Cor do texto do hero', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-text-color' AND blog_id IS NULL);
-
--- Newsletter Section Colors
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-input-bg', 'rgba(255, 255, 255, 0.95)', 'GLOBAL', NULL, 'Cor de fundo do input da newsletter', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-input-bg' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-btn-bg', 'var(--primary-dark)', 'GLOBAL', NULL, 'Cor de fundo do botão da newsletter', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-btn-bg' AND blog_id IS NULL);
-
-INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
-SELECT '--newsletter-btn-text', '#ffffff', 'GLOBAL', NULL, 'Cor do texto do botão da newsletter', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-btn-text' AND blog_id IS NULL);
 
 -- Products Section Colors
 INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
@@ -762,3 +718,104 @@ WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '2');
 INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
 SELECT 3, '3', 'System Variables', 'SQL', 'V3__System_Variables.sql', NULL, 'init-db', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '3');
+
+-- Mark V4 as applied (Categories and Contact is included in init-db.sql)
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 4, '4', 'Add Categories And Contact', 'SQL', 'V4__Add_Categories_And_Contact.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '4');
+
+-- ============================================
+-- CATEGORIES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS categories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    description VARCHAR(500),
+    icon VARCHAR(50),
+    color VARCHAR(7),
+    image_id UUID REFERENCES public_files(file_id) ON DELETE SET NULL,
+    display_order INTEGER DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    featured BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    UNIQUE(blog_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS idx_category_blog_slug ON categories(blog_id, slug);
+CREATE INDEX IF NOT EXISTS idx_category_active ON categories(active);
+CREATE INDEX IF NOT EXISTS idx_category_display_order ON categories(display_order);
+
+-- ============================================
+-- POST_CATEGORIES TABLE (Many-to-Many)
+-- ============================================
+CREATE TABLE IF NOT EXISTS post_categories (
+    post_id UUID NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    PRIMARY KEY (post_id, category_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_post_categories_post ON post_categories(post_id);
+CREATE INDEX IF NOT EXISTS idx_post_categories_category ON post_categories(category_id);
+
+-- Add featured field to posts if not exists
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT FALSE;
+CREATE INDEX IF NOT EXISTS idx_post_featured ON posts(featured);
+
+-- ============================================
+-- CONTACT_MESSAGES TABLE
+-- ============================================
+CREATE TABLE IF NOT EXISTS contact_messages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blog_id UUID NOT NULL REFERENCES blogs(id) ON DELETE CASCADE,
+    name VARCHAR(200) NOT NULL,
+    email VARCHAR(200) NOT NULL,
+    subject VARCHAR(100) NOT NULL,
+    message TEXT NOT NULL,
+    status VARCHAR(50) DEFAULT 'PENDING',
+    ip_address VARCHAR(50),
+    user_agent VARCHAR(500),
+    admin_notes TEXT,
+    responded_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_blog ON contact_messages(blog_id);
+CREATE INDEX IF NOT EXISTS idx_contact_status ON contact_messages(status);
+CREATE INDEX IF NOT EXISTS idx_contact_created ON contact_messages(created_at);
+
+-- ============================================
+-- DEFAULT CATEGORIES FOR DEMO BLOG
+-- ============================================
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Beleza', 'beleza', 'Dicas de beleza, skincare e cuidados pessoais', 'spa', '#E91E63', 1, TRUE, TRUE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Maquiagem', 'maquiagem', 'Tutoriais e dicas de maquiagem', 'brush', '#9C27B0', 2, TRUE, TRUE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Cabelos', 'cabelos', 'Cuidados e estilos para cabelos', 'content_cut', '#673AB7', 3, TRUE, TRUE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Skincare', 'skincare', 'Rotinas e produtos de skincare', 'face_retouching_natural', '#2196F3', 4, TRUE, FALSE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Lifestyle', 'lifestyle', 'Estilo de vida e bem-estar', 'self_improvement', '#00BCD4', 5, TRUE, FALSE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;
+
+INSERT INTO categories (blog_id, name, slug, description, icon, color, display_order, active, featured)
+SELECT b.id, 'Reviews', 'reviews', 'Análises e reviews de produtos', 'rate_review', '#FF9800', 6, TRUE, FALSE
+FROM blogs b WHERE b.slug = 'beleza-pro'
+ON CONFLICT DO NOTHING;

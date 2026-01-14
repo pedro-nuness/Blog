@@ -96,6 +96,7 @@ export interface PostSummaryResponse {
   featuredImageId: string | null;
   authorName: string;
   categories?: string[];
+  featured?: boolean;
   seoMetadata: Record<string, unknown>;
 }
 
@@ -390,4 +391,68 @@ export interface DashboardStatsResponse {
   topPosts: TopPostResponse[];
   topProducts: TopProductResponse[];
   dailyStats: DailyStatsResponse[];
+}
+
+// Category Models
+export interface CategoryResponse {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  icon: string | null;
+  color: string | null;
+  imageId: string | null;
+  imageUrl: string | null;
+  displayOrder: number;
+  active: boolean;
+  featured: boolean;
+  postCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCategoryRequest {
+  name: string;
+  slug?: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  imageId?: string;
+  displayOrder?: number;
+  active?: boolean;
+  featured?: boolean;
+}
+
+export interface UpdateCategoryRequest {
+  name?: string;
+  slug?: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  imageId?: string;
+  displayOrder?: number;
+  active?: boolean;
+  featured?: boolean;
+}
+
+// Contact Models
+export interface ContactMessageRequest {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+export interface ContactMessageResponse {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: string;
+  ipAddress: string | null;
+  adminNotes: string | null;
+  respondedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

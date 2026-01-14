@@ -47,7 +47,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Public endpoints
                 .requestMatchers("/api/public/**").permitAll()
-                .requestMatchers("/api/v1/files/*/download").permitAll()
+                .requestMatchers("/api/v1/**").permitAll()
                 .requestMatchers("/api/admin/v1/auth/**").permitAll()
                 
                 // Actuator & Swagger

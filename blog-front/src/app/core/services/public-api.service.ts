@@ -8,6 +8,8 @@ import {
   PageResponse,
   PostProductResponse,
   AnalyticsEventRequest,
+  CategoryResponse,
+  ContactMessageRequest,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -17,6 +19,7 @@ import { environment } from '../../../environments/environment';
 export class PublicApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/public/v1`;
+  private readonly publicV1Url = `${environment.apiUrl}/api/v1`;
 
   // Config
   getBlogConfig(blogSlug: string): Observable<BlogConfigResponse> {
@@ -36,6 +39,28 @@ export class PublicApiService {
 
   getPost(blogSlug: string, postSlug: string): Observable<PostResponse> {
     return this.http.get<PostResponse>(`${this.baseUrl}/posts/${blogSlug}/${postSlug}`);
+  }
+
+  // Categories
+  getCategories(blogSlug: string): Observable<CategoryResponse[]> {
+    return this.http.get<CategoryResponse[]>(`${this.publicV1Url}/blogs/${blogSlug}/categories`);
+  }
+
+  getFeaturedCategories(blogSlug: string): Observable<CategoryResponse[]> {
+    return this.http.get<CategoryResponse[]>(`${this.publicV1Url}/blogs/${blogSlug}/categories/featured`);
+  }
+
+  getPopularCategories(blogSlug: string, limit = 10): Observable<CategoryResponse[]> {
+    const params = new HttpParams().set('limit', limit.toString());
+    return this.http.get<CategoryResponse[]>(
+      `${this.publicV1Url}/blogs/${blogSlug}/categories/popular`,
+      { params }
+    );
+  }
+
+  // Contact
+  submitContactMessage(blogSlug: string, request: ContactMessageRequest): Observable<void> {
+    return this.http.post<void>(`${this.publicV1Url}/blogs/${blogSlug}/contact`, request);
   }
 
   // Products

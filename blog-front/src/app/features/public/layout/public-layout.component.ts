@@ -31,7 +31,7 @@ interface NavLink {
 
           <!-- Desktop Navigation -->
           <nav class="main-nav desktop-only">
-            @for (link of navLinks(); track link.label) {
+            @for (link of navLinks; track link.label) {
               <a 
                 [routerLink]="link.url" 
                 routerLinkActive="active" 
@@ -75,7 +75,7 @@ interface NavLink {
         <!-- Mobile Navigation -->
         @if (mobileMenuOpen()) {
           <nav class="mobile-nav">
-            @for (link of navLinks(); track link.label) {
+            @for (link of navLinks; track link.label) {
               <a 
                 [routerLink]="link.url" 
                 routerLinkActive="active"
@@ -90,22 +90,22 @@ interface NavLink {
             <div class="mobile-social">
               @if (socialFacebook()) {
                 <a [href]="socialFacebook()" target="_blank" rel="noopener" aria-label="Facebook">
-                  <span class="material-symbols-outlined">facebook</span>
+                  <span class="social-icon" style="-webkit-mask-image: url('/facebook.svg'); mask-image: url('/facebook.svg');"></span>
                 </a>
               }
               @if (socialInstagram()) {
                 <a [href]="socialInstagram()" target="_blank" rel="noopener" aria-label="Instagram">
-                  <span class="material-symbols-outlined">photo_camera</span>
+                  <span class="social-icon" style="-webkit-mask-image: url('/instagram.svg'); mask-image: url('/instagram.svg');"></span>
                 </a>
               }
               @if (socialTwitter()) {
                 <a [href]="socialTwitter()" target="_blank" rel="noopener" aria-label="Twitter">
-                  <span class="material-symbols-outlined">tag</span>
+                  <span class="social-icon" style="-webkit-mask-image: url('/twitter.svg'); mask-image: url('/twitter.svg');"></span>
                 </a>
               }
               @if (socialYoutube()) {
                 <a [href]="socialYoutube()" target="_blank" rel="noopener" aria-label="YouTube">
-                  <span class="material-symbols-outlined">play_circle</span>
+                  <span class="social-icon" style="-webkit-mask-image: url('/youtube.svg'); mask-image: url('/youtube.svg');"></span>
                 </a>
               }
             </div>
@@ -132,7 +132,7 @@ interface NavLink {
             <div class="footer-section links">
               <h4>Links</h4>
               <ul>
-                @for (link of footerLinks(); track link.label) {
+                @for (link of footerLinks; track link.label) {
                   <li><a [routerLink]="link.url">{{ link.label }}</a></li>
                 }
               </ul>
@@ -144,54 +144,37 @@ interface NavLink {
               <div class="social-links">
                 @if (socialFacebook()) {
                   <a [href]="socialFacebook()" target="_blank" rel="noopener" aria-label="Facebook" class="social-link">
-                    <span class="material-symbols-outlined">facebook</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/facebook.svg'); mask-image: url('/facebook.svg');"></span>
                   </a>
                 }
                 @if (socialInstagram()) {
                   <a [href]="socialInstagram()" target="_blank" rel="noopener" aria-label="Instagram" class="social-link">
-                    <span class="material-symbols-outlined">photo_camera</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/instagram.svg'); mask-image: url('/instagram.svg');"></span>
                   </a>
                 }
                 @if (socialTwitter()) {
                   <a [href]="socialTwitter()" target="_blank" rel="noopener" aria-label="Twitter" class="social-link">
-                    <span class="material-symbols-outlined">tag</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/twitter.svg'); mask-image: url('/twitter.svg');"></span>
                   </a>
                 }
                 @if (socialYoutube()) {
                   <a [href]="socialYoutube()" target="_blank" rel="noopener" aria-label="YouTube" class="social-link">
-                    <span class="material-symbols-outlined">play_circle</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/youtube.svg'); mask-image: url('/youtube.svg');"></span>
                   </a>
                 }
                 @if (socialTiktok()) {
                   <a [href]="socialTiktok()" target="_blank" rel="noopener" aria-label="TikTok" class="social-link">
-                    <span class="material-symbols-outlined">music_note</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/tiktok.svg'); mask-image: url('/tiktok.svg');"></span>
                   </a>
                 }
                 @if (socialPinterest()) {
                   <a [href]="socialPinterest()" target="_blank" rel="noopener" aria-label="Pinterest" class="social-link">
-                    <span class="material-symbols-outlined">push_pin</span>
+                    <span class="social-icon" style="-webkit-mask-image: url('/pinterest.svg'); mask-image: url('/pinterest.svg');"></span>
                   </a>
                 }
               </div>
             </div>
 
-            <!-- Newsletter -->
-            @if (newsletterEnabled()) {
-              <div class="footer-section newsletter">
-                <h4>{{ newsletterTitle() }}</h4>
-                <p>{{ newsletterSubtitle() }}</p>
-                <form class="newsletter-form" (submit)="subscribeNewsletter($event)">
-                  <input 
-                    type="email" 
-                    [placeholder]="newsletterPlaceholder()" 
-                    [(ngModel)]="newsletterEmail"
-                    name="email"
-                    required
-                  />
-                  <button type="submit">{{ newsletterButtonText() }}</button>
-                </form>
-              </div>
-            }
           </div>
 
           <!-- Copyright -->
@@ -400,6 +383,24 @@ interface NavLink {
           color: var(--primary-color, #667eea);
         }
       }
+
+      .social-icon {
+        display: inline-block;
+        width: 24px;
+        height: 24px;
+        background-color: var(--mobile-social-icon-color, var(--text-muted, #888));
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        transition: background-color var(--transition-normal, 0.2s);
+      }
+
+      a:hover .social-icon {
+        background-color: var(--primary-color, #667eea);
+      }
     }
 
     /* Main Content */
@@ -493,47 +494,22 @@ interface NavLink {
       }
     }
 
-    /* Newsletter Form */
-    .newsletter-form {
-      display: flex;
-      gap: var(--spacing-sm, 0.5rem);
-      margin-top: var(--spacing-md, 1rem);
+    .social-icon {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      background-color: var(--footer-social-icon-color, var(--footer-text, #ffffff));
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+      transition: background-color var(--transition-normal, 0.2s);
+    }
 
-      input {
-        flex: 1;
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-        border: 1px solid var(--footer-input-border, rgba(255, 255, 255, 0.2));
-        background: var(--footer-input-bg, rgba(255, 255, 255, 0.1));
-        border-radius: var(--border-radius-md, 8px);
-        color: var(--footer-text, white);
-        font-size: 0.95rem;
-
-        &::placeholder {
-          color: var(--footer-text-muted, rgba(255, 255, 255, 0.5));
-        }
-
-        &:focus {
-          outline: none;
-          border-color: var(--primary-color, #667eea);
-        }
-      }
-
-      button {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-        background: var(--primary-color, #667eea);
-        color: var(--primary-contrast, white);
-        border: none;
-        border-radius: var(--border-radius-md, 8px);
-        cursor: pointer;
-        font-weight: 500;
-        white-space: nowrap;
-        transition: all var(--transition-normal, 0.2s);
-
-        &:hover {
-          background: var(--secondary-color, #764ba2);
-          transform: translateY(-1px);
-        }
-      }
+    .social-link:hover .social-icon {
+      background-color: var(--footer-social-icon-hover-color, #ffffff);
     }
 
     .footer-bottom {
@@ -574,10 +550,6 @@ interface NavLink {
       .social-links {
         justify-content: center;
       }
-
-      .newsletter-form {
-        flex-direction: column;
-      }
     }
   `,
 })
@@ -592,7 +564,6 @@ export class PublicLayoutComponent implements OnInit {
   readonly mobileMenuOpen = signal(false);
   readonly searchOpen = signal(false);
   searchQuery = '';
-  newsletterEmail = '';
 
   // Computed values from blog config variables
   readonly blogName = computed(() => this.blogConfig()?.blogName || 'Blog');
@@ -600,42 +571,25 @@ export class PublicLayoutComponent implements OnInit {
   readonly logoHeight = computed(() => this.getVariable('--logo-height') || '40px');
   readonly isHeaderSticky = computed(() => this.getVariable('--header-sticky') === 'true');
   
-  // Navigation
-  readonly navLinks = computed(() => {
-    const json = this.getVariable('--nav-links');
-    if (json) {
-      try {
-        return JSON.parse(json) as NavLink[];
-      } catch {
-        return [];
-      }
-    }
-    return [
-      { label: 'Início', url: '/' },
-      { label: 'Sobre', url: '/sobre' },
-      { label: 'Contato', url: '/contato' }
-    ];
-  });
+  // Navigation (static - not customizable per blog)
+  readonly navLinks: NavLink[] = [
+    { label: 'Início', url: '/' },
+    { label: 'Sobre', url: '/sobre' },
+    { label: 'Contato', url: '/contato' }
+  ];
 
-  readonly footerLinks = computed(() => {
-    const json = this.getVariable('--footer-links');
-    if (json) {
-      try {
-        return JSON.parse(json) as NavLink[];
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  });
+  readonly footerLinks: NavLink[] = [
+    { label: 'Política de Privacidade', url: '/privacidade' },
+    { label: 'Termos de Uso', url: '/termos' }
+  ];
 
-  // Social Links
-  readonly socialFacebook = computed(() => this.getVariable('--social-facebook'));
-  readonly socialInstagram = computed(() => this.getVariable('--social-instagram'));
-  readonly socialTwitter = computed(() => this.getVariable('--social-twitter'));
-  readonly socialYoutube = computed(() => this.getVariable('--social-youtube'));
-  readonly socialTiktok = computed(() => this.getVariable('--social-tiktok'));
-  readonly socialPinterest = computed(() => this.getVariable('--social-pinterest'));
+  // Social Links - only return if URL is not empty
+  readonly socialFacebook = computed(() => this.getVariable('--social-facebook')?.trim() || '');
+  readonly socialInstagram = computed(() => this.getVariable('--social-instagram')?.trim() || '');
+  readonly socialTwitter = computed(() => this.getVariable('--social-twitter')?.trim() || '');
+  readonly socialYoutube = computed(() => this.getVariable('--social-youtube')?.trim() || '');
+  readonly socialTiktok = computed(() => this.getVariable('--social-tiktok')?.trim() || '');
+  readonly socialPinterest = computed(() => this.getVariable('--social-pinterest')?.trim() || '');
 
   // Footer
   readonly footerAbout = computed(() => 
@@ -643,19 +597,6 @@ export class PublicLayoutComponent implements OnInit {
   );
   readonly footerCopyright = computed(() => 
     this.getVariable('--footer-copyright') || `© ${new Date().getFullYear()} Blog. Todos os direitos reservados.`
-  );
-
-  // Newsletter
-  readonly newsletterEnabled = computed(() => this.getVariable('--newsletter-enabled') === 'true');
-  readonly newsletterTitle = computed(() => this.getVariable('--newsletter-title') || 'Fique por dentro');
-  readonly newsletterSubtitle = computed(() => 
-    this.getVariable('--newsletter-subtitle') || 'Receba as melhores ofertas direto no seu email'
-  );
-  readonly newsletterPlaceholder = computed(() => 
-    this.getVariable('--newsletter-placeholder') || 'Digite seu melhor email'
-  );
-  readonly newsletterButtonText = computed(() => 
-    this.getVariable('--newsletter-button-text') || 'Inscrever-se'
   );
 
   ngOnInit(): void {
@@ -702,16 +643,6 @@ export class PublicLayoutComponent implements OnInit {
     if (this.searchQuery.trim()) {
       // TODO: Implement search navigation
       console.log('Search:', this.searchQuery);
-    }
-  }
-
-  subscribeNewsletter(event: Event): void {
-    event.preventDefault();
-    if (this.newsletterEmail.trim()) {
-      // TODO: Implement newsletter subscription
-      console.log('Newsletter subscription:', this.newsletterEmail);
-      this.newsletterEmail = '';
-      alert('Inscrição realizada com sucesso!');
     }
   }
 }

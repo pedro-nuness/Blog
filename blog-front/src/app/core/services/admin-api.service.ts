@@ -25,6 +25,7 @@ import {
   UpdateProductLinkRequest,
   BlogStatsResponse,
   DashboardStatsResponse,
+  ContactMessageResponse,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -256,5 +257,44 @@ export class AdminApiService {
   getBlogStats(blogSlug: string, days = 30): Observable<BlogStatsResponse> {
     const params = new HttpParams().set('days', days.toString());
     return this.http.get<BlogStatsResponse>(`${this.baseUrl}/stats/blogs/${blogSlug}`, { params });
+  }
+
+  // ============ CONTACT MESSAGES ============
+  getContactMessages(blogSlug: string, page = 0, size = 20, status?: string): Observable<PageResponse<ContactMessageResponse>> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    if (status) {
+      params = params.set('status', status);
+    }
+    return this.http.get<PageResponse<ContactMessageResponse>>(
+      `${this.baseUrl}/blogs/${blogSlug}/contact-messages`,
+      { params }
+    );
+  }
+
+  getContactMessage(blogSlug: string, messageId: string): Observable<ContactMessageResponse> {
+    return this.http.get<ContactMessageResponse>(
+      `${this.baseUrl}/blogs/${blogSlug}/contact-messages/${messageId}`
+    );
+  }
+
+  updateContactMessage(blogSlug: string, messageId: string, updates: { status?: string; adminNotes?: string }): Observable<ContactMessageResponse> {
+    return this.http.patch<ContactMessageResponse>(
+      `${this.baseUrl}/blogs/${blogSlug}/contact-messages/${messageId}`,
+      updates
+    );
+  }
+
+  deleteContactMessage(blogSlug: string, messageId: string): Observable<void> {
+    return this.http.delete<void>(
+      `${this.baseUrl}/blogs/${blogSlug}/contact-messages/${messageId}`
+    );
+  }
+
+  countPendingContactMessages(blogSlug: string): Observable<{ count: number }> {
+    return this.http.get<{ count: number }>(
+      `${this.baseUrl}/blogs/${blogSlug}/contact-messages/count/pending`
+    );
   }
 }

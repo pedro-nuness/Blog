@@ -1,10 +1,13 @@
 package com.blog.store.mapper;
 
+import com.blog.store.domain.entity.Category;
 import com.blog.store.domain.entity.Post;
 import com.blog.store.dto.request.CreatePostRequest;
 import com.blog.store.dto.response.PostResponse;
 import com.blog.store.dto.response.PostSummaryResponse;
 import org.springframework.stereotype.Component;
+
+import java.util.stream.Collectors;
 
 @Component
 public class PostMapper {
@@ -48,6 +51,12 @@ public class PostMapper {
                 .publishedAt(post.getPublishedAt())
                 .featuredImageId(post.getFeaturedImage() != null ? post.getFeaturedImage().getFileId() : null)
                 .authorName(post.getAuthor() != null ? post.getAuthor().getFullName() : null)
+                .categories(post.getCategories() != null ? 
+                    post.getCategories().stream()
+                        .map(Category::getName)
+                        .collect(Collectors.toList()) 
+                    : null)
+                .featured(post.getFeatured())
                 .seoMetadata(post.getSeoMetadata())
                 .build();
     }

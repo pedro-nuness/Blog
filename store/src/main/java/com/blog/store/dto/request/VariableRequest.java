@@ -24,7 +24,7 @@ public class VariableRequest {
     @Size(min = 1, max = 100, message = "Key must be between 1 and 100 characters")
     private String key;
 
-    @NotBlank(message = "Value is required")
+    @NotNull(message = "Value is required")
     private String value;
 
     // Optional for updates (will be inferred from existing variable)

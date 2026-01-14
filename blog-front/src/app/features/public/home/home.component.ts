@@ -1,16 +1,20 @@
 import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
-import { BlogConfigResponse, PageResponse, PostSummaryResponse } from '../../../core/models';
+import { BlogConfigResponse, PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
+
+interface CategorySection {
+  category: CategoryResponse;
+  posts: PostSummaryResponse[];
+}
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, PostCardComponent, RouterLink, FormsModule],
+  imports: [CommonModule, PostCardComponent, RouterLink],
   template: `
     <div class="home-page">
       @if (loading()) {
@@ -25,18 +29,19 @@ import { PostCardComponent } from '../post-card/post-card.component';
           <button (click)="loadPosts()">Tentar novamente</button>
         </div>
       } @else {
-        <!-- Hero Section -->
+        <!-- Hero Banner -->
         @if (heroEnabled()) {
-          <section class="hero" [class.has-image]="heroBgImage()">
+          <section class="hero-banner" [class.has-image]="heroBgImage()">
             @if (heroBgImage()) {
               <div class="hero-bg" [style.backgroundImage]="'url(' + heroBgImage() + ')'"></div>
               <div class="hero-overlay"></div>
             }
             <div class="hero-content">
-              <h1 class="hero-title">{{ heroTitle() }}</h1>
-              <p class="hero-subtitle">{{ heroSubtitle() }}</p>
+              <span class="hero-badge">🔥 Em destaque</span>
+              <h1>{{ heroTitle() }}</h1>
+              <p>{{ heroSubtitle() }}</p>
               @if (heroCtaText()) {
-                <a [href]="heroCtaUrl()" class="hero-cta">
+                <a [href]="heroCtaUrl()" class="hero-cta-btn">
                   {{ heroCtaText() }}
                   <span class="material-symbols-outlined">arrow_forward</span>
                 </a>
@@ -45,89 +50,26 @@ import { PostCardComponent } from '../post-card/post-card.component';
           </section>
         }
 
-        <!-- Featured Posts Section -->
-        @if (featuredEnabled() && featuredPosts().length > 0) {
-          <section class="featured-section">
+        <!-- Quick Categories Bar -->
+        @if (apiCategories().length > 0) {
+          <section class="quick-categories">
             <div class="container">
-              <div class="section-header">
-                <h2>{{ featuredTitle() }}</h2>
-                <div class="section-line"></div>
-              </div>
-              
-              <div class="featured-grid">
-                <!-- Main Featured Post -->
-                @if (featuredPosts()[0]; as mainPost) {
-                  <article class="featured-main">
-                    <a [routerLink]="['/post', mainPost.slug]" class="featured-link">
-                      @if (mainPost.featuredImageId) {
-                        <div class="featured-image">
-                          <img [src]="getImageUrl(mainPost.featuredImageId)" [alt]="mainPost.title" />
-                        </div>
-                      } @else {
-                        <div class="featured-image placeholder">
-                          <span class="material-symbols-outlined">article</span>
-                        </div>
-                      }
-                      <div class="featured-overlay">
-                        <span class="featured-badge">Destaque</span>
-                        <h3>{{ mainPost.title }}</h3>
-                        <p>{{ mainPost.excerpt }}</p>
-                        <div class="featured-meta">
-                          <span>{{ mainPost.authorName }}</span>
-                          <span class="dot">•</span>
-                          <time>{{ mainPost.publishedAt | date:'dd MMM yyyy' }}</time>
-                        </div>
-                      </div>
-                    </a>
-                  </article>
-                }
-
-                <!-- Secondary Featured Posts -->
-                @if (featuredPosts().length > 1) {
-                  <div class="featured-secondary">
-                    @for (post of featuredPosts().slice(1, featuredCount()); track post.id) {
-                      <article class="featured-card">
-                        <a [routerLink]="['/post', post.slug]" class="featured-link">
-                          @if (post.featuredImageId) {
-                            <div class="featured-image">
-                              <img [src]="getImageUrl(post.featuredImageId)" [alt]="post.title" />
-                            </div>
-                          } @else {
-                            <div class="featured-image placeholder">
-                              <span class="material-symbols-outlined">article</span>
-                            </div>
-                          }
-                          <div class="featured-info">
-                            <h4>{{ post.title }}</h4>
-                            <time>{{ post.publishedAt | date:'dd MMM' }}</time>
-                          </div>
-                        </a>
-                      </article>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          </section>
-        }
-
-        <!-- Categories Filter -->
-        @if (categoriesEnabled() && categories().length > 0) {
-          <section class="categories-section">
-            <div class="container">
-              <div class="categories-wrapper" [class]="categoriesStyle()">
+              <div class="categories-scroll">
                 <button 
-                  class="category-item"
+                  class="category-chip"
                   [class.active]="!selectedCategory()"
                   (click)="filterByCategory(null)">
+                  <span class="material-symbols-outlined">grid_view</span>
                   Todos
                 </button>
-                @for (category of categories(); track category) {
+                @for (category of apiCategories(); track category.id) {
                   <button 
-                    class="category-item"
-                    [class.active]="selectedCategory() === category"
-                    (click)="filterByCategory(category)">
-                    {{ category }}
+                    class="category-chip"
+                    [class.active]="selectedCategory()?.id === category.id"
+                    (click)="filterByCategory(category)"
+                    [style.--category-color]="category.color || 'var(--primary-color)'">
+                    <span class="material-symbols-outlined">{{ category.icon || 'folder' }}</span>
+                    {{ category.name }}
                   </button>
                 }
               </div>
@@ -135,97 +77,207 @@ import { PostCardComponent } from '../post-card/post-card.component';
           </section>
         }
 
-        <!-- Posts Grid Section -->
-        <section class="posts-section" id="posts">
-          <div class="container">
-            <div class="section-header">
-              <h2>{{ selectedCategory() || 'Últimos Posts' }}</h2>
-              <div class="section-line"></div>
-            </div>
+        <!-- Featured Spotlight -->
+        @if (featuredPosts().length > 0 && !selectedCategory()) {
+          <section class="spotlight-section">
+            <div class="container">
+              <div class="spotlight-grid">
+                <!-- Main Spotlight -->
+                @if (featuredPosts()[0]; as mainPost) {
+                  <article class="spotlight-main">
+                    <a [routerLink]="['/post', mainPost.slug]" class="spotlight-link">
+                      <div class="spotlight-image">
+                        @if (mainPost.featuredImageId) {
+                          <img [src]="getImageUrl(mainPost.featuredImageId)" [alt]="mainPost.title" />
+                        } @else {
+                          <div class="placeholder-bg">
+                            <span class="material-symbols-outlined">auto_stories</span>
+                          </div>
+                        }
+                        <div class="spotlight-badges">
+                          <span class="badge hot">🔥 HOT</span>
+                          @if (mainPost.categories?.[0]) {
+                            <span class="badge category">{{ mainPost.categories![0] }}</span>
+                          }
+                        </div>
+                      </div>
+                      <div class="spotlight-content">
+                        <h2>{{ mainPost.title }}</h2>
+                        <p>{{ mainPost.excerpt }}</p>
+                        <div class="spotlight-meta">
+                          <span class="author">
+                            <span class="material-symbols-outlined">person</span>
+                            {{ mainPost.authorName }}
+                          </span>
+                          <span class="date">
+                            <span class="material-symbols-outlined">schedule</span>
+                            {{ mainPost.publishedAt | date:'dd MMM yyyy' }}
+                          </span>
+                        </div>
+                        <span class="read-more">
+                          Ler artigo completo
+                          <span class="material-symbols-outlined">arrow_forward</span>
+                        </span>
+                      </div>
+                    </a>
+                  </article>
+                }
 
-            <div class="posts-grid">
-              @for (post of filteredPosts(); track post.id) {
-                <app-post-card [post]="post" [blogSlug]="blogSlug" />
-              } @empty {
-                <div class="empty-state">
-                  <span class="material-symbols-outlined">inbox</span>
-                  <h3>Nenhum post encontrado</h3>
-                  <p>
-                    @if (selectedCategory()) {
-                      Não há posts na categoria "{{ selectedCategory() }}".
-                    } @else {
-                      Nenhum post publicado ainda. Volte em breve!
-                    }
-                  </p>
-                  @if (selectedCategory()) {
-                    <button (click)="filterByCategory(null)">Ver todos os posts</button>
+                <!-- Side Spotlights -->
+                <div class="spotlight-side">
+                  @for (post of featuredPosts().slice(1, 4); track post.id) {
+                    <article class="spotlight-card">
+                      <a [routerLink]="['/post', post.slug]" class="card-link">
+                        <div class="card-image">
+                          @if (post.featuredImageId) {
+                            <img [src]="getImageUrl(post.featuredImageId)" [alt]="post.title" />
+                          } @else {
+                            <div class="placeholder-bg">
+                              <span class="material-symbols-outlined">article</span>
+                            </div>
+                          }
+                          @if (post.categories?.[0]) {
+                            <span class="card-badge">{{ post.categories![0] }}</span>
+                          }
+                        </div>
+                        <div class="card-content">
+                          <h3>{{ post.title }}</h3>
+                          <span class="card-date">{{ post.publishedAt | date:'dd MMM' }}</span>
+                        </div>
+                      </a>
+                    </article>
                   }
                 </div>
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- Category Sections (Store-like) -->
+        @if (!selectedCategory()) {
+          @for (section of categorySections(); track section.category.id) {
+            <section class="category-section" [style.--section-color]="section.category.color || 'var(--primary-color)'">
+              <div class="container">
+                <div class="section-header">
+                  <div class="header-left">
+                    <span class="section-icon material-symbols-outlined" [style.color]="section.category.color || 'var(--primary-color)'">{{ section.category.icon || 'folder' }}</span>
+                    <h2>{{ section.category.name }}</h2>
+                    <span class="post-count">{{ section.posts.length }} posts</span>
+                  </div>
+                  <a [routerLink]="[]" class="see-all" (click)="filterByCategory(section.category)">
+                    Ver todos
+                    <span class="material-symbols-outlined">chevron_right</span>
+                  </a>
+                </div>
+                
+                <div class="posts-carousel">
+                  @for (post of section.posts.slice(0, 6); track post.id) {
+                    <app-post-card [post]="post" [blogSlug]="blogSlug" class="carousel-item" />
+                  }
+                </div>
+              </div>
+            </section>
+          }
+        }
+
+        <!-- Filtered Posts View -->
+        @if (selectedCategory()) {
+          <section class="filtered-section">
+            <div class="container">
+              <div class="filtered-header">
+                <div class="header-info">
+                  <button class="back-btn" (click)="filterByCategory(null)">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                  </button>
+                  <h2 [style.color]="selectedCategory()?.color || 'inherit'">
+                    @if (selectedCategory()?.icon) {
+                      <span class="material-symbols-outlined" style="margin-right: 8px;">{{ selectedCategory()!.icon }}</span>
+                    }
+                    {{ selectedCategory()?.name }}
+                  </h2>
+                  <span class="results-count">{{ filteredPosts().length }} resultados</span>
+                </div>
+              </div>
+
+              <div class="posts-grid">
+                @for (post of filteredPosts(); track post.id) {
+                  <app-post-card [post]="post" [blogSlug]="blogSlug" />
+                } @empty {
+                  <div class="empty-state">
+                    <span class="material-symbols-outlined">search_off</span>
+                    <h3>Nenhum post encontrado</h3>
+                    <p>Não há posts na categoria "{{ selectedCategory()?.name }}".</p>
+                    <button (click)="filterByCategory(null)">Ver todos os posts</button>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- Latest Posts (when no category selected) -->
+        @if (!selectedCategory() && posts().length > 0) {
+          <section class="latest-section">
+            <div class="container">
+              <div class="section-header">
+                <div class="header-left">
+                  <span class="section-icon material-symbols-outlined">schedule</span>
+                  <h2>{{ categorySections().length > 0 ? 'Últimas Publicações' : 'Todos os Posts' }}</h2>
+                </div>
+                @if (pagination() && pagination()!.totalPages > 1) {
+                  <a routerLink="/posts" class="see-all">
+                    Ver arquivo completo
+                    <span class="material-symbols-outlined">chevron_right</span>
+                  </a>
+                }
+              </div>
+              
+              <div class="posts-grid">
+                @for (post of (categorySections().length > 0 ? latestPosts() : posts()); track post.id) {
+                  <app-post-card [post]="post" [blogSlug]="blogSlug" />
+                }
+              </div>
+
+              <!-- Pagination -->
+              @if (pagination() && pagination()!.totalPages > 1) {
+                <nav class="pagination" aria-label="Navegação de páginas">
+                  <button 
+                    class="pagination-btn"
+                    [disabled]="pagination()!.first" 
+                    (click)="loadPosts(currentPage() - 1)">
+                    <span class="material-symbols-outlined">chevron_left</span>
+                  </button>
+
+                  <div class="pagination-info">
+                    Página {{ currentPage() + 1 }} de {{ pagination()!.totalPages }}
+                  </div>
+
+                  <button 
+                    class="pagination-btn"
+                    [disabled]="pagination()!.last" 
+                    (click)="loadPosts(currentPage() + 1)">
+                    <span class="material-symbols-outlined">chevron_right</span>
+                  </button>
+                </nav>
               }
             </div>
+          </section>
+        }
 
-            <!-- Pagination -->
-            @if (pagination() && pagination()!.totalPages > 1) {
-              <nav class="pagination" aria-label="Navegação de páginas">
-                <button 
-                  class="pagination-btn"
-                  [disabled]="pagination()!.first" 
-                  (click)="loadPosts(currentPage() - 1)"
-                  aria-label="Página anterior">
-                  <span class="material-symbols-outlined">chevron_left</span>
-                  Anterior
-                </button>
-
-                <div class="pagination-pages">
-                  @for (page of paginationPages(); track page) {
-                    @if (page === '...') {
-                      <span class="pagination-ellipsis">...</span>
-                    } @else {
-                      <button 
-                        class="pagination-page"
-                        [class.active]="page === currentPage() + 1"
-                        (click)="loadPosts(+page - 1)">
-                        {{ page }}
-                      </button>
-                    }
-                  }
-                </div>
-
-                <button 
-                  class="pagination-btn"
-                  [disabled]="pagination()!.last" 
-                  (click)="loadPosts(currentPage() + 1)"
-                  aria-label="Próxima página">
-                  Próxima
-                  <span class="material-symbols-outlined">chevron_right</span>
-                </button>
-              </nav>
-            }
-          </div>
-        </section>
-
-        <!-- Newsletter CTA Section -->
-        @if (newsletterEnabled()) {
-          <section class="newsletter-cta">
+        <!-- Trending Tags -->
+        @if (trendingTags().length > 0 && !selectedCategory()) {
+          <section class="trending-section">
             <div class="container">
-              <div class="newsletter-card">
-                <div class="newsletter-icon">
-                  <span class="material-symbols-outlined">mail</span>
-                </div>
-                <div class="newsletter-content">
-                  <h3>{{ newsletterTitle() }}</h3>
-                  <p>{{ newsletterSubtitle() }}</p>
-                </div>
-                <form class="newsletter-form" (submit)="subscribeNewsletter($event)">
-                  <input 
-                    type="email" 
-                    [placeholder]="newsletterPlaceholder()" 
-                    [(ngModel)]="newsletterEmail"
-                    name="email"
-                    required
-                  />
-                  <button type="submit">{{ newsletterButtonText() }}</button>
-                </form>
+              <div class="trending-header">
+                <span class="material-symbols-outlined">trending_up</span>
+                <h3>Trending Topics</h3>
+              </div>
+              <div class="trending-tags">
+                @for (tag of trendingTags(); track tag) {
+                  <button class="trending-tag" (click)="filterByCategory(tag)">
+                    #{{ tag }}
+                  </button>
+                }
               </div>
             </div>
           </section>
@@ -236,57 +288,33 @@ import { PostCardComponent } from '../post-card/post-card.component';
   styles: `
     .home-page {
       min-height: 100vh;
+      background: var(--background-color, #f5f7fa);
     }
 
     .container {
-      max-width: var(--container-max-width, 1200px);
+      max-width: var(--container-max-width, 1280px);
       margin: 0 auto;
       padding: 0 var(--spacing-lg, 1.5rem);
     }
 
-    .section-header {
-      text-align: center;
-      margin-bottom: var(--spacing-xl, 2rem);
-
-      h2 {
-        font-size: 1.75rem;
-        color: var(--text-color, #1a1a2e);
-        margin: 0 0 var(--spacing-sm, 0.5rem);
-      }
-
-      .section-line {
-        width: 60px;
-        height: 4px;
-        background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
-        margin: 0 auto;
-        border-radius: 2px;
-      }
-    }
-
-    /* Hero Section */
-    .hero {
+    /* Hero Banner */
+    .hero-banner {
       position: relative;
-      min-height: 400px;
+      min-height: 350px;
       display: flex;
       align-items: center;
-      justify-content: center;
       background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
       color: white;
-      text-align: center;
-      padding: var(--spacing-xl, 2rem);
       overflow: hidden;
 
       &.has-image {
-        min-height: 500px;
+        min-height: 450px;
       }
     }
 
     .hero-bg {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      inset: 0;
       background-size: cover;
       background-position: center;
       z-index: 1;
@@ -294,97 +322,172 @@ import { PostCardComponent } from '../post-card/post-card.component';
 
     .hero-overlay {
       position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: var(--hero-bg-overlay, rgba(26, 26, 46, 0.7));
+      inset: 0;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.85) 100%);
       z-index: 2;
     }
 
     .hero-content {
       position: relative;
       z-index: 3;
-      max-width: 800px;
+      max-width: 700px;
+      padding: var(--spacing-xl, 2rem);
+      padding-left: 5%;
     }
 
-    .hero-title {
-      font-size: clamp(2rem, 5vw, 3.5rem);
-      font-weight: 700;
+    .hero-badge {
+      display: inline-block;
+      padding: 0.4rem 1rem;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      border-radius: 50px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: var(--spacing-md, 1rem);
+    }
+
+    .hero-content h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 800;
       margin: 0 0 var(--spacing-md, 1rem);
       line-height: 1.2;
-      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
     }
 
-    .hero-subtitle {
-      font-size: clamp(1rem, 2vw, 1.25rem);
+    .hero-content p {
+      font-size: 1.1rem;
       opacity: 0.9;
       margin: 0 0 var(--spacing-lg, 1.5rem);
-      line-height: var(--line-height-base, 1.6);
+      line-height: 1.6;
     }
 
-    .hero-cta {
+    .hero-cta-btn {
       display: inline-flex;
       align-items: center;
-      gap: var(--spacing-sm, 0.5rem);
-      padding: var(--spacing-md, 1rem) var(--spacing-lg, 1.5rem);
-      background: var(--hero-cta-bg, white);
-      color: var(--hero-cta-text, var(--primary-color, #667eea));
+      gap: 0.5rem;
+      padding: 0.875rem 1.75rem;
+      background: white;
+      color: var(--primary-color, #667eea);
       text-decoration: none;
-      border-radius: var(--border-radius-lg, 12px);
-      font-weight: 600;
-      transition: all var(--transition-normal, 0.2s);
-      box-shadow: var(--shadow-lg, 0 4px 20px rgba(0, 0, 0, 0.2));
+      border-radius: 50px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 
       &:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-xl, 0 6px 30px rgba(0, 0, 0, 0.3));
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
       }
 
       span {
-        font-size: 1.25rem;
+        font-size: 1.2rem;
+        transition: transform 0.3s;
+      }
+
+      &:hover span {
+        transform: translateX(4px);
       }
     }
 
-    /* Featured Section */
-    .featured-section {
-      padding: var(--spacing-xl, 2rem) 0;
-      background: var(--background-color, #f8f9fa);
+    /* Quick Categories Bar */
+    .quick-categories {
+      background: var(--surface-color, white);
+      border-bottom: 1px solid var(--border-color, #e0e0e0);
+      padding: var(--spacing-md, 1rem) 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
     }
 
-    .featured-grid {
+    .categories-scroll {
+      display: flex;
+      gap: 0.75rem;
+      overflow-x: auto;
+      padding: 0.25rem;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    .category-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      background: var(--background-color, #f5f7fa);
+      border: 2px solid transparent;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary, #666);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+
+      span {
+        font-size: 1.1rem;
+      }
+
+      &:hover {
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
+        color: var(--primary-color, #667eea);
+        border-color: var(--primary-color, #667eea);
+      }
+
+      &.active {
+        background: var(--primary-color, #667eea);
+        color: white;
+        border-color: var(--primary-color, #667eea);
+      }
+    }
+
+    /* Spotlight Section */
+    .spotlight-section {
+      padding: var(--spacing-xl, 2rem) 0;
+      background: var(--surface-color, white);
+    }
+
+    .spotlight-grid {
       display: grid;
-      grid-template-columns: 1.5fr 1fr;
+      grid-template-columns: 1.6fr 1fr;
       gap: var(--spacing-lg, 1.5rem);
     }
 
-    .featured-main {
-      .featured-link {
+    .spotlight-main {
+      .spotlight-link {
         display: block;
-        position: relative;
-        border-radius: var(--border-radius-lg, 12px);
+        border-radius: 16px;
         overflow: hidden;
-        height: 100%;
-        min-height: 400px;
+        background: var(--surface-color, white);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
         text-decoration: none;
-        color: white;
+        color: inherit;
+        transition: all 0.3s;
+
+        &:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
       }
 
-      .featured-image {
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
+      .spotlight-image {
+        position: relative;
+        height: 320px;
+        overflow: hidden;
 
         img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          transition: transform var(--transition-slow, 0.5s);
+          transition: transform 0.5s;
         }
 
-        &.placeholder {
+        .placeholder-bg {
+          width: 100%;
+          height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -392,92 +495,134 @@ import { PostCardComponent } from '../post-card/post-card.component';
           
           span {
             font-size: 5rem;
+            color: white;
             opacity: 0.5;
           }
         }
       }
 
-      .featured-overlay {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        padding: var(--spacing-xl, 2rem);
-        background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
+      &:hover .spotlight-image img {
+        transform: scale(1.05);
       }
 
-      .featured-badge {
-        display: inline-block;
-        padding: var(--spacing-xs, 0.25rem) var(--spacing-sm, 0.5rem);
-        background: var(--primary-color, #667eea);
-        border-radius: var(--border-radius-sm, 4px);
+      .spotlight-badges {
+        position: absolute;
+        top: 1rem;
+        left: 1rem;
+        display: flex;
+        gap: 0.5rem;
+      }
+
+      .badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
         font-size: 0.75rem;
-        font-weight: 600;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        margin-bottom: var(--spacing-sm, 0.5rem);
+
+        &.hot {
+          background: #ff4757;
+          color: white;
+        }
+
+        &.category {
+          background: rgba(0, 0, 0, 0.7);
+          color: white;
+        }
       }
 
-      h3 {
-        font-size: 1.5rem;
-        margin: 0 0 var(--spacing-sm, 0.5rem);
-        line-height: 1.3;
+      .spotlight-content {
+        padding: var(--spacing-lg, 1.5rem);
+
+        h2 {
+          font-size: 1.5rem;
+          font-weight: 700;
+          margin: 0 0 0.75rem;
+          color: var(--text-color, #1a1a2e);
+          line-height: 1.3;
+        }
+
+        p {
+          color: var(--text-secondary, #666);
+          margin: 0 0 1rem;
+          line-height: 1.6;
+          display: -webkit-box;
+          -webkit-line-clamp: 2;
+          -webkit-box-orient: vertical;
+          overflow: hidden;
+        }
       }
 
-      p {
-        font-size: 0.95rem;
-        opacity: 0.9;
-        margin: 0 0 var(--spacing-sm, 0.5rem);
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-
-      .featured-meta {
-        font-size: 0.85rem;
-        opacity: 0.8;
+      .spotlight-meta {
         display: flex;
-        align-items: center;
-        gap: var(--spacing-sm, 0.5rem);
+        gap: 1.5rem;
+        margin-bottom: 1rem;
+        font-size: 0.85rem;
+        color: var(--text-muted, #888);
+
+        span {
+          display: flex;
+          align-items: center;
+          gap: 0.35rem;
+        }
+
+        .material-symbols-outlined {
+          font-size: 1rem;
+        }
       }
 
-      &:hover .featured-image img {
-        transform: scale(1.05);
+      .read-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--primary-color, #667eea);
+        font-weight: 600;
+        font-size: 0.95rem;
+
+        span {
+          font-size: 1.1rem;
+          transition: transform 0.2s;
+        }
+      }
+
+      &:hover .read-more span {
+        transform: translateX(4px);
       }
     }
 
-    .featured-secondary {
+    .spotlight-side {
       display: flex;
       flex-direction: column;
       gap: var(--spacing-md, 1rem);
     }
 
-    .featured-card {
+    .spotlight-card {
       flex: 1;
 
-      .featured-link {
+      .card-link {
         display: flex;
-        gap: var(--spacing-md, 1rem);
-        padding: var(--spacing-md, 1rem);
+        gap: 1rem;
+        padding: 1rem;
         background: var(--surface-color, white);
-        border-radius: var(--border-radius-md, 8px);
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
         text-decoration: none;
         color: inherit;
-        box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.08));
-        transition: all var(--transition-normal, 0.2s);
+        transition: all 0.2s;
         height: 100%;
 
         &:hover {
-          transform: translateX(4px);
-          box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.1));
+          transform: translateX(6px);
+          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
         }
       }
 
-      .featured-image {
-        width: 100px;
-        height: 80px;
-        border-radius: var(--border-radius-sm, 4px);
+      .card-image {
+        position: relative;
+        width: 110px;
+        height: 85px;
+        border-radius: 8px;
         overflow: hidden;
         flex-shrink: 0;
 
@@ -487,7 +632,9 @@ import { PostCardComponent } from '../post-card/post-card.component';
           object-fit: cover;
         }
 
-        &.placeholder {
+        .placeholder-bg {
+          width: 100%;
+          height: 100%;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -496,157 +643,227 @@ import { PostCardComponent } from '../post-card/post-card.component';
           span {
             font-size: 2rem;
             color: white;
-            opacity: 0.7;
+            opacity: 0.6;
           }
+        }
+
+        .card-badge {
+          position: absolute;
+          top: 0.4rem;
+          left: 0.4rem;
+          padding: 0.2rem 0.5rem;
+          background: rgba(0, 0, 0, 0.7);
+          color: white;
+          border-radius: 4px;
+          font-size: 0.65rem;
+          font-weight: 600;
+          text-transform: uppercase;
         }
       }
 
-      .featured-info {
+      .card-content {
         display: flex;
         flex-direction: column;
         justify-content: center;
         min-width: 0;
 
-        h4 {
-          font-size: 1rem;
-          margin: 0 0 var(--spacing-xs, 0.25rem);
+        h3 {
+          font-size: 0.95rem;
+          font-weight: 600;
+          margin: 0 0 0.4rem;
           color: var(--text-color, #1a1a2e);
-          line-height: 1.3;
+          line-height: 1.4;
           display: -webkit-box;
           -webkit-line-clamp: 2;
           -webkit-box-orient: vertical;
           overflow: hidden;
         }
 
-        time {
+        .card-date {
           font-size: 0.8rem;
           color: var(--text-muted, #888);
         }
       }
     }
 
-    /* Categories Section */
-    .categories-section {
-      padding: var(--spacing-lg, 1.5rem) 0;
-      background: var(--surface-color, white);
-      border-bottom: 1px solid var(--border-color, #e0e0e0);
-    }
-
-    .categories-wrapper {
-      display: flex;
-      gap: var(--spacing-sm, 0.5rem);
-      flex-wrap: wrap;
-      justify-content: center;
-
-      &.pills .category-item {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-        border-radius: 50px;
-        border: 1px solid var(--border-color, #e0e0e0);
-        background: var(--surface-color, white);
-        color: var(--text-color, #1a1a2e);
-        cursor: pointer;
-        font-size: 0.9rem;
-        transition: all var(--transition-normal, 0.2s);
-
-        &:hover {
-          border-color: var(--primary-color, #667eea);
-          color: var(--primary-color, #667eea);
-        }
-
-        &.active {
-          background: var(--primary-color, #667eea);
-          border-color: var(--primary-color, #667eea);
-          color: white;
-        }
-      }
-
-      &.tabs {
-        border-bottom: 2px solid var(--border-color, #e0e0e0);
-        padding-bottom: 0;
-        gap: 0;
-
-        .category-item {
-          padding: var(--spacing-md, 1rem) var(--spacing-lg, 1.5rem);
-          border: none;
-          background: none;
-          color: var(--text-muted, #888);
-          cursor: pointer;
-          font-size: 0.95rem;
-          font-weight: 500;
-          position: relative;
-          transition: color var(--transition-normal, 0.2s);
-
-          &::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: var(--primary-color, #667eea);
-            transform: scaleX(0);
-            transition: transform var(--transition-normal, 0.2s);
-          }
-
-          &:hover {
-            color: var(--text-color, #1a1a2e);
-          }
-
-          &.active {
-            color: var(--primary-color, #667eea);
-
-            &::after {
-              transform: scaleX(1);
-            }
-          }
-        }
-      }
-    }
-
-    /* Posts Section */
-    .posts-section {
+    /* Category Sections */
+    .category-section {
       padding: var(--spacing-xl, 2rem) 0;
+      border-bottom: 1px solid var(--border-color, #e0e0e0);
+
+      &:nth-child(even) {
+        background: var(--surface-color, white);
+      }
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--spacing-lg, 1.5rem);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .section-icon {
+        font-size: 1.75rem;
+        color: var(--primary-color, #667eea);
+      }
+
+      h2 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: var(--text-color, #1a1a2e);
+        margin: 0;
+      }
+
+      .post-count {
+        padding: 0.25rem 0.75rem;
+        background: var(--background-color, #f5f7fa);
+        color: var(--text-muted, #888);
+        border-radius: 50px;
+        font-size: 0.8rem;
+        font-weight: 500;
+      }
+    }
+
+    .see-all {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: var(--primary-color, #667eea);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: gap 0.2s;
+
+      &:hover {
+        gap: 0.5rem;
+      }
+
+      span {
+        font-size: 1.25rem;
+      }
+    }
+
+    .posts-carousel {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: var(--spacing-lg, 1.5rem);
+    }
+
+    /* Filtered Section */
+    .filtered-section {
+      padding: var(--spacing-xl, 2rem) 0;
+    }
+
+    .filtered-header {
+      margin-bottom: var(--spacing-lg, 1.5rem);
+    }
+
+    .header-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+
+      h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--text-color, #1a1a2e);
+        margin: 0;
+      }
+
+      .results-count {
+        padding: 0.35rem 1rem;
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
+        color: var(--primary-color, #667eea);
+        border-radius: 50px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+    }
+
+    .back-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      background: var(--surface-color, white);
+      border: 1px solid var(--border-color, #e0e0e0);
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--text-color, #1a1a2e);
+      transition: all 0.2s;
+
+      &:hover {
+        background: var(--primary-color, #667eea);
+        border-color: var(--primary-color, #667eea);
+        color: white;
+      }
+    }
+
+    /* Latest Section */
+    .latest-section {
+      padding: var(--spacing-xl, 2rem) 0;
+      background: var(--surface-color, white);
     }
 
     .posts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: var(--spacing-xl, 2rem);
     }
 
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: var(--spacing-xl, 2rem);
-      color: var(--text-muted, #888);
+    /* Trending Section */
+    .trending-section {
+      padding: var(--spacing-lg, 1.5rem) 0;
+      background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+    }
+
+    .trending-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: var(--spacing-md, 1rem);
+      color: white;
 
       span {
-        font-size: 4rem;
-        opacity: 0.3;
+        font-size: 1.5rem;
       }
 
       h3 {
-        margin: var(--spacing-md, 1rem) 0 var(--spacing-sm, 0.5rem);
-        color: var(--text-color, #1a1a2e);
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin: 0;
       }
+    }
 
-      p {
-        margin: 0 0 var(--spacing-lg, 1.5rem);
-      }
+    .trending-tags {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
 
-      button {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 1.5rem);
-        background: var(--primary-color, #667eea);
-        color: white;
-        border: none;
-        border-radius: var(--border-radius-md, 8px);
-        cursor: pointer;
-        font-weight: 500;
-        transition: all var(--transition-normal, 0.2s);
+    .trending-tag {
+      padding: 0.5rem 1.25rem;
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 50px;
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
 
-        &:hover {
-          background: var(--secondary-color, #764ba2);
-        }
+      &:hover {
+        background: white;
+        color: var(--primary-color, #667eea);
+        transform: translateY(-2px);
       }
     }
 
@@ -655,164 +872,89 @@ import { PostCardComponent } from '../post-card/post-card.component';
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: var(--spacing-sm, 0.5rem);
+      gap: var(--spacing-md, 1rem);
       margin-top: var(--spacing-xl, 2rem);
-      flex-wrap: wrap;
     }
 
     .pagination-btn {
       display: flex;
       align-items: center;
-      gap: var(--spacing-xs, 0.25rem);
-      padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-      border: 1px solid var(--border-color, #e0e0e0);
+      justify-content: center;
+      width: 44px;
+      height: 44px;
       background: var(--surface-color, white);
-      border-radius: var(--border-radius-md, 8px);
+      border: 1px solid var(--border-color, #e0e0e0);
+      border-radius: 12px;
       cursor: pointer;
-      font-size: 0.9rem;
       color: var(--text-color, #1a1a2e);
-      transition: all var(--transition-normal, 0.2s);
+      transition: all 0.2s;
 
       &:hover:not(:disabled) {
-        border-color: var(--primary-color, #667eea);
-        color: var(--primary-color, #667eea);
-      }
-
-      &:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-
-      span {
-        font-size: 1.25rem;
-      }
-    }
-
-    .pagination-pages {
-      display: flex;
-      gap: var(--spacing-xs, 0.25rem);
-    }
-
-    .pagination-page {
-      min-width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--border-color, #e0e0e0);
-      background: var(--surface-color, white);
-      border-radius: var(--border-radius-md, 8px);
-      cursor: pointer;
-      font-size: 0.9rem;
-      color: var(--text-color, #1a1a2e);
-      transition: all var(--transition-normal, 0.2s);
-
-      &:hover {
-        border-color: var(--primary-color, #667eea);
-        color: var(--primary-color, #667eea);
-      }
-
-      &.active {
         background: var(--primary-color, #667eea);
         border-color: var(--primary-color, #667eea);
         color: white;
       }
-    }
 
-    .pagination-ellipsis {
-      min-width: 40px;
-      height: 40px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-muted, #888);
-    }
-
-    /* Newsletter CTA */
-    .newsletter-cta {
-      padding: var(--spacing-xl, 2rem) 0;
-      background: var(--background-color, #f8f9fa);
-    }
-
-    .newsletter-card {
-      display: flex;
-      align-items: center;
-      gap: var(--spacing-lg, 1.5rem);
-      padding: var(--spacing-lg, 1.5rem) var(--spacing-xl, 2rem);
-      background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
-      border-radius: var(--border-radius-lg, 12px);
-      color: white;
-    }
-
-    .newsletter-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 60px;
-      height: 60px;
-      background: rgba(255, 255, 255, 0.2);
-      border-radius: var(--border-radius-md, 8px);
-      flex-shrink: 0;
+      &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
 
       span {
-        font-size: 2rem;
+        font-size: 1.5rem;
       }
     }
 
-    .newsletter-content {
-      flex: 1;
+    .pagination-info {
+      padding: 0.5rem 1.25rem;
+      background: var(--background-color, #f5f7fa);
+      border-radius: 50px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary, #666);
+    }
+
+    /* Empty State */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: var(--spacing-xxl, 4rem) var(--spacing-xl, 2rem);
+
+      span {
+        font-size: 4rem;
+        color: var(--text-muted, #888);
+        opacity: 0.4;
+      }
 
       h3 {
         font-size: 1.25rem;
-        margin: 0 0 var(--spacing-xs, 0.25rem);
+        margin: var(--spacing-md, 1rem) 0 0.5rem;
+        color: var(--text-color, #1a1a2e);
       }
 
       p {
-        margin: 0;
-        opacity: 0.9;
-        font-size: 0.95rem;
-      }
-    }
-
-    .newsletter-form {
-      display: flex;
-      gap: var(--spacing-sm, 0.5rem);
-      flex-shrink: 0;
-
-      input {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-        border: none;
-        border-radius: var(--border-radius-md, 8px);
-        font-size: 0.95rem;
-        min-width: 250px;
-        background: var(--newsletter-input-bg, white);
-        color: var(--newsletter-input-text, var(--text-color, #1a1a2e));
-
-        &:focus {
-          outline: none;
-          box-shadow: 0 0 0 3px var(--newsletter-input-focus, rgba(255, 255, 255, 0.3));
-        }
+        color: var(--text-muted, #888);
+        margin: 0 0 var(--spacing-lg, 1.5rem);
       }
 
       button {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 1.5rem);
-        background: var(--newsletter-btn-bg, white);
-        color: var(--newsletter-btn-text, var(--primary-color, #667eea));
+        padding: 0.75rem 1.5rem;
+        background: var(--primary-color, #667eea);
+        color: white;
         border: none;
-        border-radius: var(--border-radius-md, 8px);
-        cursor: pointer;
+        border-radius: 50px;
         font-weight: 600;
-        white-space: nowrap;
-        transition: all var(--transition-normal, 0.2s);
+        cursor: pointer;
+        transition: all 0.2s;
 
         &:hover {
-          transform: translateY(-1px);
-          box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.2));
+          background: var(--secondary-color, #764ba2);
+          transform: translateY(-2px);
         }
       }
     }
 
-    /* Loading & Error States */
+    /* Loading & Error */
     .loading-screen {
       display: flex;
       flex-direction: column;
@@ -821,22 +963,22 @@ import { PostCardComponent } from '../post-card/post-card.component';
       min-height: 60vh;
 
       .spinner {
-        width: 48px;
-        height: 48px;
+        width: 50px;
+        height: 50px;
         border: 4px solid var(--border-color, #e0e0e0);
         border-top-color: var(--primary-color, #667eea);
         border-radius: 50%;
-        animation: spin 1s linear infinite;
+        animation: spin 0.8s linear infinite;
       }
 
       p {
         margin-top: var(--spacing-md, 1rem);
         color: var(--text-muted, #888);
       }
+    }
 
-      @keyframes spin {
-        to { transform: rotate(360deg); }
-      }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     .error-screen {
@@ -860,54 +1002,66 @@ import { PostCardComponent } from '../post-card/post-card.component';
       }
 
       button {
-        padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 1.5rem);
+        padding: 0.75rem 1.5rem;
         background: var(--primary-color, #667eea);
         color: white;
         border: none;
-        border-radius: var(--border-radius-md, 8px);
+        border-radius: 50px;
         cursor: pointer;
-        font-weight: 500;
+        font-weight: 600;
       }
     }
 
     /* Responsive */
-    @media (max-width: 992px) {
-      .featured-grid {
+    @media (max-width: 1024px) {
+      .spotlight-grid {
         grid-template-columns: 1fr;
       }
 
-      .featured-secondary {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
+      .spotlight-side {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 1rem;
+        padding-bottom: 0.5rem;
+      }
+
+      .spotlight-card {
+        flex: 0 0 280px;
       }
     }
 
     @media (max-width: 768px) {
-      .featured-secondary {
-        grid-template-columns: 1fr;
-      }
-
-      .newsletter-card {
-        flex-direction: column;
+      .hero-content {
+        padding: var(--spacing-lg, 1.5rem);
         text-align: center;
+        padding-left: var(--spacing-lg, 1.5rem);
       }
 
-      .newsletter-form {
-        width: 100%;
+      .spotlight-main .spotlight-image {
+        height: 220px;
+      }
+
+      .spotlight-side {
         flex-direction: column;
-
-        input {
-          min-width: unset;
-          width: 100%;
-        }
       }
 
-      .pagination-btn span {
-        display: none;
+      .spotlight-card {
+        flex: 1;
       }
 
-      .posts-grid {
+      .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .posts-grid,
+      .posts-carousel {
         grid-template-columns: 1fr;
+      }
+
+      .header-info {
+        flex-wrap: wrap;
       }
     }
   `,
@@ -920,29 +1074,31 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly blogSlug = environment.defaultBlogSlug;
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
   readonly posts = signal<PostSummaryResponse[]>([]);
+  readonly apiCategories = signal<CategoryResponse[]>([]);
   readonly pagination = signal<PageResponse<PostSummaryResponse> | null>(null);
   readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly selectedCategory = signal<string | null>(null);
+  readonly selectedCategory = signal<CategoryResponse | null>(null);
 
-  newsletterEmail = '';
-
-  // Computed values from blog config
+  // Hero config from variables
   readonly heroEnabled = computed(() => this.getVariable('--hero-enabled') !== 'false');
   readonly heroTitle = computed(() => this.getVariable('--hero-title') || this.blogConfig()?.blogName || 'Bem-vindo');
-  readonly heroSubtitle = computed(() => this.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis');
+  readonly heroSubtitle = computed(() => this.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis sobre os melhores produtos');
   readonly heroBgImage = computed(() => this.getVariable('--hero-bg-image'));
   readonly heroCtaText = computed(() => this.getVariable('--hero-cta-text'));
   readonly heroCtaUrl = computed(() => this.getVariable('--hero-cta-url') || '#posts');
 
-  readonly featuredEnabled = computed(() => this.getVariable('--featured-enabled') !== 'false');
-  readonly featuredTitle = computed(() => this.getVariable('--featured-title') || 'Destaques');
-  readonly featuredCount = computed(() => parseInt(this.getVariable('--featured-count') || '3', 10));
-  readonly featuredPosts = computed(() => this.posts().slice(0, this.featuredCount()));
+  // Featured posts (top 4)
+  readonly featuredPosts = computed(() => {
+    const featured = this.posts().filter(p => p.featured);
+    if (featured.length >= 4) return featured.slice(0, 4);
+    // Fill with non-featured posts if not enough featured
+    const remaining = this.posts().filter(p => !p.featured);
+    return [...featured, ...remaining].slice(0, 4);
+  });
 
-  readonly categoriesEnabled = computed(() => this.getVariable('--categories-enabled') !== 'false');
-  readonly categoriesStyle = computed(() => this.getVariable('--categories-style') || 'pills');
+  // All unique categories from posts (fallback)
   readonly categories = computed(() => {
     const uniqueCategories = new Set<string>();
     this.posts().forEach(post => {
@@ -953,55 +1109,135 @@ export class HomeComponent implements OnInit, OnDestroy {
     return Array.from(uniqueCategories).sort();
   });
 
+  // Posts grouped by category (for store-like sections)
+  readonly categorySections = computed((): CategorySection[] => {
+    const apiCats = this.apiCategories();
+    
+    // Use API categories if available
+    if (apiCats.length > 0) {
+      return apiCats
+        .filter(cat => cat.active)
+        .map(category => {
+          const categoryPosts = this.posts().filter(post =>
+            post.categories?.includes(category.name)
+          );
+          return { category, posts: categoryPosts };
+        })
+        .filter(section => section.posts.length >= 1) // Show sections with posts
+        .sort((a, b) => {
+          // Sort by displayOrder first, then by post count
+          if (a.category.displayOrder !== b.category.displayOrder) {
+            return a.category.displayOrder - b.category.displayOrder;
+          }
+          return b.posts.length - a.posts.length;
+        })
+        .slice(0, 6); // Max 6 category sections
+    }
+
+    // Fallback to extracting from posts
+    const categoryMap = new Map<string, PostSummaryResponse[]>();
+    
+    this.posts().forEach(post => {
+      if (post.categories) {
+        post.categories.forEach(cat => {
+          const existing = categoryMap.get(cat) || [];
+          if (!existing.find(p => p.id === post.id)) {
+            existing.push(post);
+            categoryMap.set(cat, existing);
+          }
+        });
+      }
+    });
+
+    // Create fallback category objects
+    return Array.from(categoryMap.entries())
+      .map(([name, posts]) => ({
+        category: {
+          id: name,
+          name,
+          slug: name.toLowerCase(),
+          description: null,
+          icon: this.getCategoryIcon(name),
+          color: null,
+          imageId: null,
+          imageUrl: null,
+          displayOrder: 0,
+          active: true,
+          featured: false,
+          postCount: posts.length,
+          createdAt: '',
+          updatedAt: ''
+        } as CategoryResponse,
+        posts
+      }))
+      .filter(section => section.posts.length >= 2)
+      .sort((a, b) => b.posts.length - a.posts.length)
+      .slice(0, 5);
+  });
+
+  // Filtered posts when category is selected
   readonly filteredPosts = computed(() => {
     const category = this.selectedCategory();
-    const allPosts = this.posts();
+    if (!category) return [];
     
-    if (!category) {
-      // Se featured está habilitado, não duplicar os posts
-      if (this.featuredEnabled()) {
-        return allPosts.slice(this.featuredCount());
-      }
-      return allPosts;
-    }
-    
-    return allPosts.filter(post => 
-      post.categories?.includes(category)
+    return this.posts().filter(post => 
+      post.categories?.includes(category.name)
     );
   });
 
-  readonly paginationPages = computed(() => {
-    const total = this.pagination()?.totalPages || 0;
-    const current = this.currentPage() + 1;
-    const pages: (number | string)[] = [];
-
-    if (total <= 7) {
-      for (let i = 1; i <= total; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (current > 3) pages.push('...');
-      
-      const start = Math.max(2, current - 1);
-      const end = Math.min(total - 1, current + 1);
-      
-      for (let i = start; i <= end; i++) pages.push(i);
-      
-      if (current < total - 2) pages.push('...');
-      pages.push(total);
+  // Latest posts (excluding featured if we have enough)
+  readonly latestPosts = computed(() => {
+    const allPosts = this.posts();
+    // If we have category sections, skip featured posts
+    if (this.categorySections().length > 0 && allPosts.length > 4) {
+      return allPosts.slice(4, 16);
     }
-
-    return pages;
+    // If no categories, show all posts (excluding just the spotlight if we have 4+)
+    if (allPosts.length >= 4) {
+      return allPosts.slice(4);
+    }
+    // If very few posts, show all of them
+    return allPosts;
   });
 
-  readonly newsletterEnabled = computed(() => this.getVariable('--newsletter-enabled') !== 'false');
-  readonly newsletterTitle = computed(() => this.getVariable('--newsletter-title') || 'Fique por dentro');
-  readonly newsletterSubtitle = computed(() => this.getVariable('--newsletter-subtitle') || 'Receba novidades');
-  readonly newsletterPlaceholder = computed(() => this.getVariable('--newsletter-placeholder') || 'Seu email');
-  readonly newsletterButtonText = computed(() => this.getVariable('--newsletter-button-text') || 'Inscrever');
+  // Trending tags - use API categories if available
+  readonly trendingTags = computed(() => {
+    const apiCats = this.apiCategories();
+    if (apiCats.length > 0) {
+      return apiCats.slice(0, 8);
+    }
+    return this.categories().slice(0, 8).map(name => ({
+      id: name,
+      name,
+      slug: name.toLowerCase(),
+      color: null
+    }));
+  });
+
+  // Category icons mapping
+  private readonly categoryIcons: Record<string, string> = {
+    'tecnologia': 'devices',
+    'beleza': 'spa',
+    'saúde': 'health_and_safety',
+    'casa': 'home',
+    'moda': 'checkroom',
+    'esporte': 'sports_soccer',
+    'games': 'sports_esports',
+    'livros': 'menu_book',
+    'música': 'music_note',
+    'viagem': 'flight',
+    'comida': 'restaurant',
+    'pets': 'pets',
+    'kids': 'child_care',
+    'auto': 'directions_car',
+    'jardim': 'yard',
+    'default': 'category'
+  };
 
   ngOnInit(): void {
     this.loadBlogConfig();
     this.loadPosts();
+    this.loadCategories();
     this.analytics.trackPageview(this.blogSlug);
   }
 
@@ -1019,12 +1255,24 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  loadCategories(): void {
+    this.publicApi.getCategories(this.blogSlug).subscribe({
+      next: (categories) => {
+        this.apiCategories.set(categories);
+      },
+      error: () => {
+        // Fallback to extracting from posts
+        console.warn('Could not load categories from API');
+      },
+    });
+  }
+
   loadPosts(page = 0): void {
     this.loading.set(true);
     this.error.set(null);
     this.currentPage.set(page);
 
-    this.publicApi.getPosts(this.blogSlug, page, 12).subscribe({
+    this.publicApi.getPosts(this.blogSlug, page, 24).subscribe({
       next: (response) => {
         this.posts.set(response.content);
         this.pagination.set(response);
@@ -1050,16 +1298,14 @@ export class HomeComponent implements OnInit, OnDestroy {
     return `${environment.apiUrl}/api/v1/files/${fileId}/download`;
   }
 
-  filterByCategory(category: string | null): void {
-    this.selectedCategory.set(category);
+  getCategoryIcon(category: string): string {
+    const normalized = category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return this.categoryIcons[normalized] || this.categoryIcons['default'];
   }
 
-  subscribeNewsletter(event: Event): void {
-    event.preventDefault();
-    if (this.newsletterEmail.trim()) {
-      console.log('Newsletter subscription:', this.newsletterEmail);
-      this.newsletterEmail = '';
-      alert('Inscrição realizada com sucesso!');
-    }
+  filterByCategory(category: CategoryResponse | null): void {
+    this.selectedCategory.set(category);
+    // Scroll to top when filtering
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

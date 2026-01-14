@@ -28,6 +28,12 @@
       <button class="tab" [class.active]="activeTab() === 'variables'" (click)="activeTab.set('variables')"><span class="material-symbols-outlined">palette</span> Variáveis</button>
       <button class="tab" [class.active]="activeTab() === 'posts'" (click)="activeTab.set('posts')"><span class="material-symbols-outlined">article</span> Posts</button>
       <button class="tab" [class.active]="activeTab() === 'products'" (click)="activeTab.set('products')"><span class="material-symbols-outlined">shopping_bag</span> Produtos</button>
+      <button class="tab" [class.active]="activeTab() === 'contacts'" (click)="activeTab.set('contacts')">
+        <span class="material-symbols-outlined">mail</span> Contatos
+        @if (pendingContactsCount() > 0) {
+          <span class="badge">{{ pendingContactsCount() }}</span>
+        }
+      </button>
     </nav>
 
     <div class="tab-content">
@@ -82,6 +88,19 @@
           (pageChange)="loadProducts($event)"
         />
       }
+
+      @if (activeTab() === 'contacts') {
+        <app-blog-contacts
+          [contacts]="contacts()"
+          [loading]="loadingContacts()"
+          [pagination]="contactsPagination()"
+          [currentPage]="contactsCurrentPage()"
+          (view)="viewContact($event)"
+          (delete)="deleteContact($event)"
+          (pageChange)="loadContacts($event)"
+          (filterChange)="onContactsFilterChange($event)"
+        />
+      }
     </div>
   }
 
@@ -120,6 +139,16 @@
       [error]="postError()"
       (close)="closePostModal()"
       (save)="savePost()"
+    />
+  }
+
+  <!-- Contact Detail Modal -->
+  @if (showContactModal()) {
+    <app-contact-detail-modal
+      [contact]="selectedContact()"
+      [saving]="savingContact()"
+      (close)="closeContactModal()"
+      (save)="saveContactUpdate($event)"
     />
   }
 

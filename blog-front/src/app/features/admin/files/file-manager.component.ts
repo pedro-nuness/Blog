@@ -37,7 +37,7 @@ import { environment } from '../../../../environments/environment';
             <span class="text">
               Arraste arquivos aqui ou <strong>clique para selecionar</strong>
             </span>
-            <span class="hint">Imagens (JPG, PNG, GIF, WebP) ou PDF • Máx. 10MB</span>
+            <span class="hint">Imagens (JPG, PNG, GIF, WebP) ou PDF • Máx. 20MB</span>
           </label>
         </div>
 
@@ -371,9 +371,9 @@ export class FileManagerComponent {
   }
 
   uploadFile(file: File): void {
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    const maxSize = 20 * 1024 * 1024; // 20MB
     if (file.size > maxSize) {
-      this.error.set('Arquivo muito grande. Máximo permitido: 10MB');
+      this.error.set('Arquivo muito grande. Máximo permitido: 20MB');
       return;
     }
 
@@ -395,7 +395,7 @@ export class FileManagerComponent {
   }
 
   getFileUrl(fileId: string): string {
-    return `${environment.apiUrl}/api/public/v1/files/${fileId}`;
+    return `${environment.apiUrl}/api/v1/files/${fileId}/download`;
   }
 
   isImage(mimeType: string): boolean {
