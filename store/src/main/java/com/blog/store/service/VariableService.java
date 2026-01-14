@@ -235,11 +235,34 @@ public class VariableService {
     @CacheEvict(value = "blog-config", allEntries = true)
     @Transactional
     public VariableResponse createOrUpdateVariable(VariableRequest request) {
+        // If ID is provided, update by ID directly
+        if (request.getId() != null) {
+            return updateVariableById(request);
+        }
+        
+        // Otherwise, use the original logic based on scope
         if (request.getScope() == VariableScope.GLOBAL && request.getBlogId() == null) {
             return createOrUpdateGlobalVariable(request);
         } else {
             return createOrUpdateBlogVariable(request);
         }
+    }
+
+    @CacheEvict(value = "blog-config", allEntries = true)
+    @Transactional
+    public VariableResponse updateVariableById(VariableRequest request) {
+        Variable variable = variableRepository.findById(request.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Variable", "id", request.getId()));
+
+        variable.setValue(request.getValue());
+        if (request.getDescription() != null) {
+            variable.setDescription(request.getDescription());
+        }
+
+        Variable savedVariable = variableRepository.save(variable);
+        log.info("Updated variable '{}' by ID {}", variable.getKey(), request.getId());
+
+        return variableMapper.toResponse(savedVariable);
     }
 
     @CacheEvict(value = "blog-config", allEntries = true)

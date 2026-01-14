@@ -28,6 +28,10 @@ import { AuthService } from '../../../core/services';
               <span class="material-symbols-outlined">palette</span>
               Variáveis
             </a>
+            <a routerLink="/admin/theme-editor" routerLinkActive="active">
+              <span class="material-symbols-outlined">code</span>
+              Theme Editor
+            </a>
           }
           <a routerLink="/admin/files" routerLinkActive="active">
             <span class="material-symbols-outlined">folder</span>

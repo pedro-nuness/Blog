@@ -147,9 +147,10 @@ export interface VariableResponse {
 }
 
 export interface VariableRequest {
+  id?: string;
   key: string;
   value: string;
-  scope: VariableScope;
+  scope?: VariableScope;
   blogId?: string;
   description?: string;
 }

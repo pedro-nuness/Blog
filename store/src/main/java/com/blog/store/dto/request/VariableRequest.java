@@ -17,6 +17,9 @@ import java.util.UUID;
 @AllArgsConstructor
 public class VariableRequest {
 
+    // Optional - if provided, will update existing variable by ID
+    private UUID id;
+
     @NotBlank(message = "Key is required")
     @Size(min = 1, max = 100, message = "Key must be between 1 and 100 characters")
     private String key;
@@ -24,7 +27,7 @@ public class VariableRequest {
     @NotBlank(message = "Value is required")
     private String value;
 
-    @NotNull(message = "Scope is required")
+    // Optional for updates (will be inferred from existing variable)
     private VariableScope scope;
 
     private UUID blogId;

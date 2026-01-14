@@ -415,6 +415,145 @@ INSERT INTO variables (key, value, scope, blog_id, description, is_system)
 SELECT '--about-readers-count', '10K', 'GLOBAL', NULL, 'Contador de leitores mensais na página Sobre', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--about-readers-count' AND blog_id IS NULL);
 
+-- Primary Color Variants
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--primary-color-light', 'rgba(102, 126, 234, 0.1)', 'GLOBAL', NULL, 'Cor primária clara (para fundos sutis)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--primary-color-light' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--primary-contrast', '#ffffff', 'GLOBAL', NULL, 'Cor de contraste sobre cor primária', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--primary-contrast' AND blog_id IS NULL);
+
+-- Footer Colors (Extended)
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-text-secondary', 'rgba(255, 255, 255, 0.7)', 'GLOBAL', NULL, 'Cor secundária do texto do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-text-secondary' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-text-muted', 'rgba(255, 255, 255, 0.5)', 'GLOBAL', NULL, 'Cor de texto suave do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-text-muted' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-social-bg', 'rgba(255, 255, 255, 0.1)', 'GLOBAL', NULL, 'Cor de fundo dos ícones sociais', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-social-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-social-hover-bg', 'var(--primary-color)', 'GLOBAL', NULL, 'Cor de fundo dos ícones sociais ao hover', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-social-hover-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-input-bg', 'rgba(255, 255, 255, 0.1)', 'GLOBAL', NULL, 'Cor de fundo dos inputs do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-input-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-input-border', 'rgba(255, 255, 255, 0.2)', 'GLOBAL', NULL, 'Cor da borda dos inputs do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-input-border' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--footer-border', 'rgba(255, 255, 255, 0.1)', 'GLOBAL', NULL, 'Cor das bordas do footer', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--footer-border' AND blog_id IS NULL);
+
+-- Hero CTA Button Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-cta-bg', '#ffffff', 'GLOBAL', NULL, 'Cor de fundo do botão CTA do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-cta-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-cta-text', '#667eea', 'GLOBAL', NULL, 'Cor do texto do botão CTA do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-cta-text' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--hero-text-color', '#ffffff', 'GLOBAL', NULL, 'Cor do texto do hero', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--hero-text-color' AND blog_id IS NULL);
+
+-- Newsletter Section Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-input-bg', 'rgba(255, 255, 255, 0.95)', 'GLOBAL', NULL, 'Cor de fundo do input da newsletter', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-input-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-btn-bg', 'var(--primary-dark)', 'GLOBAL', NULL, 'Cor de fundo do botão da newsletter', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-btn-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--newsletter-btn-text', '#ffffff', 'GLOBAL', NULL, 'Cor do texto do botão da newsletter', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--newsletter-btn-text' AND blog_id IS NULL);
+
+-- Products Section Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--products-section-bg', 'var(--background-color)', 'GLOBAL', NULL, 'Cor de fundo da seção de produtos', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--products-section-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-border', 'var(--primary-color)', 'GLOBAL', NULL, 'Cor da borda de produtos em destaque', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-border' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-bg', 'rgba(102, 126, 234, 0.05)', 'GLOBAL', NULL, 'Cor de fundo de produtos em destaque', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--featured-badge-bg', 'linear-gradient(135deg, var(--primary-color), var(--secondary-color))', 'GLOBAL', NULL, 'Gradiente do badge de destaque', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--featured-badge-bg' AND blog_id IS NULL);
+
+-- Rating & Reviews Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--rating-star-color', '#ffc107', 'GLOBAL', NULL, 'Cor das estrelas de avaliação', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--rating-star-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--rating-star-empty', '#e0e0e0', 'GLOBAL', NULL, 'Cor das estrelas vazias', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--rating-star-empty' AND blog_id IS NULL);
+
+-- Button Gradients
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--gradient-success', 'linear-gradient(135deg, #28a745, #20c997)', 'GLOBAL', NULL, 'Gradiente de sucesso (botão comprar)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--gradient-success' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--gradient-primary', 'linear-gradient(135deg, var(--primary-color), var(--primary-dark))', 'GLOBAL', NULL, 'Gradiente primário', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--gradient-primary' AND blog_id IS NULL);
+
+-- Code Block Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--code-bg', '#f8f9fa', 'GLOBAL', NULL, 'Cor de fundo de blocos de código', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--code-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--code-text', '#e83e8c', 'GLOBAL', NULL, 'Cor do texto de código inline', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--code-text' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--code-block-bg', '#2d2d2d', 'GLOBAL', NULL, 'Cor de fundo de blocos de código (pre)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--code-block-bg' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--code-block-text', '#f8f9fa', 'GLOBAL', NULL, 'Cor do texto de blocos de código (pre)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--code-block-text' AND blog_id IS NULL);
+
+-- Blockquote Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--blockquote-border', 'var(--primary-color)', 'GLOBAL', NULL, 'Cor da borda de citações', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--blockquote-border' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--blockquote-bg', 'rgba(102, 126, 234, 0.05)', 'GLOBAL', NULL, 'Cor de fundo de citações', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--blockquote-bg' AND blog_id IS NULL);
+
+-- Post Meta Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--post-meta-color', '#6c757d', 'GLOBAL', NULL, 'Cor das metadados do post (data, autor)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--post-meta-color' AND blog_id IS NULL);
+
+-- Navigation Colors
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--nav-link-color', 'var(--text-color)', 'GLOBAL', NULL, 'Cor dos links de navegação', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--nav-link-color' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT '--nav-link-hover', 'var(--primary-color)', 'GLOBAL', NULL, 'Cor dos links de navegação ao hover', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--nav-link-hover' AND blog_id IS NULL);
+
 -- ============================================
 -- PUBLIC_FILES TABLE
 -- ============================================

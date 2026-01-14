@@ -197,8 +197,8 @@ import { marked } from 'marked';
       .spinner {
         width: 48px;
         height: 48px;
-        border: 4px solid #f3f3f3;
-        border-top: 4px solid var(--primary-color, #1a1a2e);
+        border: 4px solid var(--border-color, #e0e0e0);
+        border-top: 4px solid var(--primary-color, #667eea);
         border-radius: 50%;
         animation: spin 1s linear infinite;
       }
@@ -214,12 +214,12 @@ import { marked } from 'marked';
       padding: 3rem;
 
       h2 {
-        color: #333;
+        color: var(--text-color, #1a1a2e);
         margin-bottom: 0.5rem;
       }
 
       p {
-        color: #666;
+        color: var(--text-muted, #888);
         margin-bottom: 1.5rem;
       }
     }
@@ -251,11 +251,11 @@ import { marked } from 'marked';
       flex-wrap: wrap;
       align-items: center;
       gap: 0.5rem;
-      color: #666;
+      color: var(--text-muted, #888);
       font-size: 0.95rem;
 
       .separator {
-        color: #ccc;
+        color: var(--border-color, #ccc);
       }
     }
 
@@ -274,7 +274,7 @@ import { marked } from 'marked';
     .post-content {
       font-size: 1.1rem;
       line-height: 1.8;
-      color: #333;
+      color: var(--text-color, #1a1a2e);
 
       :deep(h2) {
         font-size: 1.75rem;
@@ -307,13 +307,13 @@ import { marked } from 'marked';
         border-left: 4px solid var(--primary-color, #667eea);
         margin: 1.5rem 0;
         padding: 1rem 1.5rem;
-        background: #f8f9fa;
+        background: var(--background-color, #f8f9fa);
         font-style: italic;
       }
 
       :deep(pre) {
-        background: #1e1e1e;
-        color: #d4d4d4;
+        background: var(--code-bg, #1e1e1e);
+        color: var(--code-text, #d4d4d4);
         padding: 1rem;
         border-radius: 8px;
         overflow-x: auto;
@@ -338,16 +338,16 @@ import { marked } from 'marked';
     .post-footer {
       margin-top: 3rem;
       padding-top: 2rem;
-      border-top: 1px solid #eee;
+      border-top: 1px solid var(--border-color, #e0e0e0);
     }
 
     /* Products Section */
     .products-section {
       margin: 3rem 0;
       padding: 2rem;
-      background: linear-gradient(135deg, #f8f9ff 0%, #fff 100%);
+      background: var(--products-section-bg, linear-gradient(135deg, #f8f9ff 0%, #fff 100%));
       border-radius: 16px;
-      border: 1px solid #e8e8f0;
+      border: 1px solid var(--border-color, #e8e8f0);
     }
 
     .products-title {
@@ -355,7 +355,7 @@ import { marked } from 'marked';
       color: var(--text-color, #1a1a2e);
       margin: 0 0 1.5rem;
       padding-bottom: 1rem;
-      border-bottom: 2px solid #eee;
+      border-bottom: 2px solid var(--border-color, #e0e0e0);
     }
 
     .featured-products {
@@ -363,11 +363,11 @@ import { marked } from 'marked';
     }
 
     .product-card {
-      background: white;
+      background: var(--surface-color, white);
       border-radius: 12px;
       padding: 1.25rem;
       margin-bottom: 1rem;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
       display: grid;
       grid-template-columns: 100px 1fr auto;
       gap: 1rem;
@@ -377,12 +377,12 @@ import { marked } from 'marked';
 
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        box-shadow: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.1));
       }
 
       &.featured {
-        border: 2px solid #ffc107;
-        background: linear-gradient(135deg, #fffbeb 0%, #fff 100%);
+        border: 2px solid var(--featured-border, #ffc107);
+        background: var(--featured-bg, linear-gradient(135deg, #fffbeb 0%, #fff 100%));
         grid-template-columns: 140px 1fr auto;
         padding: 1.5rem;
       }
@@ -391,8 +391,8 @@ import { marked } from 'marked';
         position: absolute;
         top: -10px;
         left: 20px;
-        background: #ffc107;
-        color: #333;
+        background: var(--featured-badge-bg, #ffc107);
+        color: var(--featured-badge-text, #333);
         font-size: 0.75rem;
         font-weight: 600;
         padding: 0.25rem 0.75rem;
@@ -405,7 +405,7 @@ import { marked } from 'marked';
       aspect-ratio: 1;
       border-radius: 8px;
       overflow: hidden;
-      background: #f0f0f0;
+      background: var(--background-color, #f0f0f0);
 
       img {
         width: 100%;
@@ -420,13 +420,13 @@ import { marked } from 'marked';
       .product-name {
         font-size: 1rem;
         font-weight: 600;
-        color: #333;
+        color: var(--text-color, #1a1a2e);
         margin: 0 0 0.5rem;
       }
 
       .product-description {
         font-size: 0.85rem;
-        color: #666;
+        color: var(--text-muted, #888);
         margin: 0 0 0.5rem;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -437,8 +437,8 @@ import { marked } from 'marked';
       .product-brand {
         display: inline-block;
         font-size: 0.75rem;
-        color: #888;
-        background: #f0f0f0;
+        color: var(--text-muted, #888);
+        background: var(--background-color, #f0f0f0);
         padding: 0.2rem 0.5rem;
         border-radius: 4px;
         margin-right: 0.5rem;
@@ -451,18 +451,18 @@ import { marked } from 'marked';
         margin-top: 0.5rem;
 
         .stars {
-          color: #ffc107;
+          color: var(--rating-star-color, #ffc107);
           font-size: 0.9rem;
         }
 
         .rating-value {
           font-weight: 600;
-          color: #333;
+          color: var(--text-color, #1a1a2e);
           font-size: 0.85rem;
         }
 
         .review-count {
-          color: #888;
+          color: var(--text-muted, #888);
           font-size: 0.8rem;
         }
       }
@@ -480,8 +480,8 @@ import { marked } from 'marked';
       align-items: center;
       gap: 0.25rem;
       padding: 0.75rem 1.25rem;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
+      background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+      color: var(--primary-contrast, white);
       text-decoration: none;
       border-radius: 8px;
       font-weight: 500;
@@ -495,7 +495,7 @@ import { marked } from 'marked';
       }
 
       &.best-price {
-        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        background: var(--gradient-success, linear-gradient(135deg, #28a745 0%, #20c997 100%));
       }
 
       &.compact {

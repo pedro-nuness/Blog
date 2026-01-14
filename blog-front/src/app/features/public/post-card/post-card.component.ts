@@ -124,7 +124,7 @@ import { environment } from '../../../../environments/environment';
     .category-tag {
       display: inline-block;
       padding: var(--spacing-xs, 0.25rem) var(--spacing-sm, 0.5rem);
-      background: rgba(102, 126, 234, 0.1);
+      background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
       color: var(--primary-color, #667eea);
       border-radius: var(--border-radius-sm, 4px);
       font-size: 0.75rem;

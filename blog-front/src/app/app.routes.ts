@@ -129,6 +129,14 @@ export const routes: Routes = [
             (m) => m.VariableListComponent
           ),
       },
+      {
+        path: 'theme-editor',
+        canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./features/admin/theme-editor/theme-editor.component').then(
+            (m) => m.ThemeEditorComponent
+          ),
+      },
     ],
   },
 

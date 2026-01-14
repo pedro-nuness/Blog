@@ -328,17 +328,17 @@ import { PostCardComponent } from '../post-card/post-card.component';
       align-items: center;
       gap: var(--spacing-sm, 0.5rem);
       padding: var(--spacing-md, 1rem) var(--spacing-lg, 1.5rem);
-      background: white;
-      color: var(--primary-color, #667eea);
+      background: var(--hero-cta-bg, white);
+      color: var(--hero-cta-text, var(--primary-color, #667eea));
       text-decoration: none;
       border-radius: var(--border-radius-lg, 12px);
       font-weight: 600;
       transition: all var(--transition-normal, 0.2s);
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      box-shadow: var(--shadow-lg, 0 4px 20px rgba(0, 0, 0, 0.2));
 
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 30px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--shadow-xl, 0 6px 30px rgba(0, 0, 0, 0.3));
       }
 
       span {
@@ -785,17 +785,19 @@ import { PostCardComponent } from '../post-card/post-card.component';
         border-radius: var(--border-radius-md, 8px);
         font-size: 0.95rem;
         min-width: 250px;
+        background: var(--newsletter-input-bg, white);
+        color: var(--newsletter-input-text, var(--text-color, #1a1a2e));
 
         &:focus {
           outline: none;
-          box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.3);
+          box-shadow: 0 0 0 3px var(--newsletter-input-focus, rgba(255, 255, 255, 0.3));
         }
       }
 
       button {
         padding: var(--spacing-sm, 0.5rem) var(--spacing-lg, 1.5rem);
-        background: white;
-        color: var(--primary-color, #667eea);
+        background: var(--newsletter-btn-bg, white);
+        color: var(--newsletter-btn-text, var(--primary-color, #667eea));
         border: none;
         border-radius: var(--border-radius-md, 8px);
         cursor: pointer;
@@ -805,7 +807,7 @@ import { PostCardComponent } from '../post-card/post-card.component';
 
         &:hover {
           transform: translateY(-1px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+          box-shadow: var(--shadow-md, 0 4px 12px rgba(0, 0, 0, 0.2));
         }
       }
     }

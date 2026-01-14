@@ -272,13 +272,13 @@ interface NavLink {
       transition: all var(--transition-normal, 0.2s);
 
       &:hover {
-        background: rgba(102, 126, 234, 0.1);
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
         color: var(--primary-color, #667eea);
       }
 
       &.active {
         background: var(--primary-color, #667eea);
-        color: white;
+        color: var(--primary-contrast, white);
       }
     }
 
@@ -292,7 +292,7 @@ interface NavLink {
       transition: all var(--transition-normal, 0.2s);
 
       &:hover {
-        background: rgba(102, 126, 234, 0.1);
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
         color: var(--primary-color, #667eea);
       }
 
@@ -379,7 +379,7 @@ interface NavLink {
       transition: all var(--transition-normal, 0.2s);
 
       &:hover, &.active {
-        background: rgba(102, 126, 234, 0.1);
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
         color: var(--primary-color, #667eea);
       }
     }
@@ -444,7 +444,7 @@ interface NavLink {
       }
 
       p {
-        color: rgba(255, 255, 255, 0.7);
+        color: var(--footer-text-secondary, rgba(255, 255, 255, 0.7));
         line-height: var(--line-height-base, 1.6);
         margin: 0;
       }
@@ -459,7 +459,7 @@ interface NavLink {
         }
 
         a {
-          color: rgba(255, 255, 255, 0.7);
+          color: var(--footer-text-secondary, rgba(255, 255, 255, 0.7));
           text-decoration: none;
           transition: color var(--transition-normal, 0.2s);
 
@@ -482,7 +482,7 @@ interface NavLink {
       justify-content: center;
       width: 44px;
       height: 44px;
-      background: rgba(255, 255, 255, 0.1);
+      background: var(--footer-social-bg, rgba(255, 255, 255, 0.1));
       border-radius: var(--border-radius-md, 8px);
       color: var(--footer-text, #ffffff);
       transition: all var(--transition-normal, 0.2s);
@@ -502,14 +502,14 @@ interface NavLink {
       input {
         flex: 1;
         padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid var(--footer-input-border, rgba(255, 255, 255, 0.2));
+        background: var(--footer-input-bg, rgba(255, 255, 255, 0.1));
         border-radius: var(--border-radius-md, 8px);
-        color: white;
+        color: var(--footer-text, white);
         font-size: 0.95rem;
 
         &::placeholder {
-          color: rgba(255, 255, 255, 0.5);
+          color: var(--footer-text-muted, rgba(255, 255, 255, 0.5));
         }
 
         &:focus {
@@ -521,7 +521,7 @@ interface NavLink {
       button {
         padding: var(--spacing-sm, 0.5rem) var(--spacing-md, 1rem);
         background: var(--primary-color, #667eea);
-        color: white;
+        color: var(--primary-contrast, white);
         border: none;
         border-radius: var(--border-radius-md, 8px);
         cursor: pointer;
@@ -539,10 +539,10 @@ interface NavLink {
     .footer-bottom {
       text-align: center;
       padding-top: var(--spacing-lg, 1.5rem);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 1px solid var(--footer-border, rgba(255, 255, 255, 0.1));
 
       p {
-        color: rgba(255, 255, 255, 0.5);
+        color: var(--footer-text-muted, rgba(255, 255, 255, 0.5));
         font-size: 0.9rem;
         margin: 0;
       }
