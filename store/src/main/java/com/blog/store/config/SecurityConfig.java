@@ -51,7 +51,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/v1/auth/**").permitAll()
                 
                 // Actuator & Swagger
-                .requestMatchers("/actuator/**").permitAll()
+                .requestMatchers("/api/actuator/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 

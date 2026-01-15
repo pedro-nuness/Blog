@@ -334,9 +334,9 @@ public class PostService {
 
     /**
      * Scheduled task to publish scheduled posts.
-     * Runs every minute.
+     * Runs every minute with initial delay to allow Flyway migrations to complete.
      */
-    @Scheduled(fixedRate = 60000)
+    @Scheduled(fixedRate = 60000, initialDelay = 30000)
     @Transactional
     public void publishScheduledPosts() {
         List<Post> scheduledPosts = postRepository.findScheduledPostsToPublish(Instant.now());

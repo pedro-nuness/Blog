@@ -1,0 +1,48 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.iml
+
+# Backend - Maven/Java
+store/target
+store/*.log
+store/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend - Node/Angular
+blog-front/node_modules
+blog-front/dist
+blog-front/.angular
+blog-front/coverage
+blog-front/*.log
+
+# Docker
+**/Dockerfile*
+**/docker-compose*
+**/.dockerignore
+
+# Documentation
+*.md
+!README.md
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+**/*.log
+**/logs
+
+# Temp files
+**/*.tmp
+**/*.swp
+
+# Test files
+**/*.test.*
+**/*.spec.*
+
+# Zone.Identifier files (Windows/WSL)
+**/*Zone.Identifier

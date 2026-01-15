@@ -19,10 +19,10 @@ import java.util.Map;
 
 /**
  * Initializes development data when running with H2 database.
- * Only active in 'dev' profile.
+ * Only active in 'dev' profile (not 'docker' since Flyway handles seeding there).
  */
 @Component
-@Profile("docker")
+@Profile("dev")
 @RequiredArgsConstructor
 @Slf4j
 public class DevDataLoader implements CommandLineRunner {
