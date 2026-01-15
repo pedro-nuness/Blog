@@ -2,8 +2,8 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
-import { BlogConfigResponse, PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
+import { PublicApiService, AnalyticsService, BlogThemeService } from '../../../core/services';
+import { PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
@@ -153,7 +153,7 @@ interface CategorySection {
                 </button>
                 <div class="carousel-track">
                   @for (post of section.posts.slice(0, 8); track post.id) {
-                    <app-post-card [post]="post" [blogSlug]="blogSlug" class="carousel-item" />
+                    <app-post-card [post]="post" [blogSlug]="blogSlug()" class="carousel-item" />
                   }
                 </div>
                 <button class="carousel-nav next" (click)="scrollCarousel(carousel, 1)" [class.hidden]="isAtEnd(carousel)">
@@ -179,7 +179,7 @@ interface CategorySection {
               
               <div class="posts-grid">
                 @for (post of posts(); track post.id) {
-                  <app-post-card [post]="post" [blogSlug]="blogSlug" />
+                  <app-post-card [post]="post" [blogSlug]="blogSlug()" />
                 }
               </div>
 
@@ -888,13 +888,14 @@ interface CategorySection {
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly analytics = inject(AnalyticsService);
-  private readonly theme = inject(ThemeService);
+  private readonly blogTheme = inject(BlogThemeService);
   private readonly router = inject(Router);
   private readonly searchSubject = new Subject<string>();
 
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
-  readonly blogConfig = signal<BlogConfigResponse | null>(null);
+  // Blog config from centralized service
+  readonly blogConfig$ = this.blogTheme.blogConfig$;
+  readonly blogSlug = this.blogTheme.blogSlug;
+  
   readonly posts = signal<PostSummaryResponse[]>([]);
   readonly apiCategories = signal<CategoryResponse[]>([]);
   readonly pagination = signal<PageResponse<PostSummaryResponse> | null>(null);
@@ -908,14 +909,14 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly isSearching = signal(false);
   readonly showSearchResults = signal(false);
 
-  // Hero config from variables
-  readonly heroTitle = computed(() => this.getVariable('--hero-title') || this.blogConfig()?.blogName || 'Bem-vindo');
-  readonly heroSubtitle = computed(() => this.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis');
-  readonly heroBgImage = computed(() => this.getVariable('--hero-bg-image'));
-  readonly heroCtaText = computed(() => this.getVariable('--hero-cta-text'));
-  readonly heroCtaUrl = computed(() => this.getVariable('--hero-cta-url') || '#posts');
-  readonly ctaTitle = computed(() => this.getVariable('--cta-title'));
-  readonly ctaDescription = computed(() => this.getVariable('--cta-description'));
+  // Hero config from variables (via centralized service)
+  readonly heroTitle = computed(() => this.blogTheme.getVariable('--hero-title') || this.blogConfig$()?.blogName || 'Bem-vindo');
+  readonly heroSubtitle = computed(() => this.blogTheme.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis');
+  readonly heroBgImage = computed(() => this.blogTheme.getVariable('--hero-bg-image'));
+  readonly heroCtaText = computed(() => this.blogTheme.getVariable('--hero-cta-text'));
+  readonly heroCtaUrl = computed(() => this.blogTheme.getVariable('--hero-cta-url') || '#posts');
+  readonly ctaTitle = computed(() => this.blogTheme.getVariable('--cta-title'));
+  readonly ctaDescription = computed(() => this.blogTheme.getVariable('--cta-description'));
 
   // Posts grouped by category
   readonly categorySections = computed((): CategorySection[] => {
@@ -952,7 +953,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           return of(null);
         }
         this.isSearching.set(true);
-        return this.publicApi.searchPosts(this.blogSlug, { q: query, size: 5 }).pipe(
+        return this.publicApi.searchPosts(this.blogSlug(), { q: query, size: 5 }).pipe(
           catchError(() => of({ content: [] }))
         );
       }),
@@ -966,38 +967,18 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.loadBlogConfig();
+    // Blog config is already loaded via APP_INITIALIZER
     this.loadPosts();
     this.loadCategories();
-    this.analytics.trackPageview(this.blogSlug);
+    this.analytics.trackPageview(this.blogSlug());
   }
 
   ngOnDestroy(): void {
     this.analytics.reset();
   }
 
-  loadBlogConfig(): void {
-    // Try domain-based API first, fallback to slug-based
-    this.publicApi.getBlog().subscribe({
-      next: (config) => {
-        this.blogConfig.set(config);
-        this.theme.applyBlogTheme(config);
-      },
-      error: () => {
-        // Fallback to slug-based if domain resolution fails
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => {
-            this.blogConfig.set(config);
-            this.theme.applyBlogTheme(config);
-          },
-          error: () => {},
-        });
-      },
-    });
-  }
-
   loadCategories(): void {
-    this.publicApi.getCategories(this.blogSlug).subscribe({
+    this.publicApi.getCategories(this.blogSlug()).subscribe({
       next: (categories) => {
         this.apiCategories.set(categories);
       },
@@ -1021,7 +1002,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         // Fallback to slug-based if domain resolution fails
-        this.publicApi.getPosts(this.blogSlug, page, 50).subscribe({
+        this.publicApi.getPosts(this.blogSlug(), page, 50).subscribe({
           next: (response) => {
             this.posts.set(response.content);
             this.pagination.set(response);
@@ -1052,14 +1033,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.searchQuery.set('');
     this.searchResults.set([]);
     this.showSearchResults.set(false);
-  }
-
-  private getVariable(key: string): string {
-    const variables = this.blogConfig()?.variables;
-    if (variables && variables[key]) {
-      return variables[key];
-    }
-    return '';
   }
 
   getImageUrl(fileId: string): string {

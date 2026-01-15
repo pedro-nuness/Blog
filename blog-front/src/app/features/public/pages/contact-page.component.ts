@@ -1,9 +1,7 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService } from '../../../core/services';
-import { BlogConfigResponse } from '../../../core/models';
-import { environment } from '../../../../environments/environment';
+import { PublicApiService, BlogThemeService } from '../../../core/services';
 
 @Component({
   selector: 'app-contact-page',
@@ -578,12 +576,12 @@ import { environment } from '../../../../environments/environment';
     }
   `,
 })
-export class ContactPageComponent implements OnInit {
+export class ContactPageComponent {
   private readonly publicApi = inject(PublicApiService);
+  private readonly blogTheme = inject(BlogThemeService);
 
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
-  readonly blogConfig = signal<BlogConfigResponse | null>(null);
+  // Blog config from centralized service
+  readonly blogSlug = this.blogTheme.blogSlug;
   readonly submitting = signal(false);
   readonly submitSuccess = signal(false);
 
@@ -594,38 +592,14 @@ export class ContactPageComponent implements OnInit {
     message: '',
   };
 
-  // Computed values from config
-  readonly contactEmail = computed(() => this.getVariable('--contact-email'));
-  readonly contactPhone = computed(() => this.getVariable('--contact-phone'));
-  readonly contactAddress = computed(() => this.getVariable('--contact-address'));
-  readonly socialFacebook = computed(() => this.getVariable('--social-facebook'));
-  readonly socialInstagram = computed(() => this.getVariable('--social-instagram'));
-  readonly socialTwitter = computed(() => this.getVariable('--social-twitter'));
-  readonly socialYoutube = computed(() => this.getVariable('--social-youtube'));
-
-  ngOnInit(): void {
-    this.loadBlogConfig();
-  }
-
-  loadBlogConfig(): void {
-    this.publicApi.getBlog().subscribe({
-      next: (config) => this.blogConfig.set(config),
-      error: () => {
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => this.blogConfig.set(config),
-          error: () => {},
-        });
-      },
-    });
-  }
-
-  private getVariable(key: string): string {
-    const variables = this.blogConfig()?.variables;
-    if (variables && variables[key]) {
-      return variables[key];
-    }
-    return '';
-  }
+  // Computed values from centralized config
+  readonly contactEmail = computed(() => this.blogTheme.getVariable('--contact-email'));
+  readonly contactPhone = computed(() => this.blogTheme.getVariable('--contact-phone'));
+  readonly contactAddress = computed(() => this.blogTheme.getVariable('--contact-address'));
+  readonly socialFacebook = computed(() => this.blogTheme.getVariable('--social-facebook'));
+  readonly socialInstagram = computed(() => this.blogTheme.getVariable('--social-instagram'));
+  readonly socialTwitter = computed(() => this.blogTheme.getVariable('--social-twitter'));
+  readonly socialYoutube = computed(() => this.blogTheme.getVariable('--social-youtube'));
 
   readonly submitError = signal<string | null>(null);
 
@@ -638,7 +612,7 @@ export class ContactPageComponent implements OnInit {
     this.submitSuccess.set(false);
     this.submitError.set(null);
 
-    this.publicApi.submitContactMessage(this.blogSlug, this.formData).subscribe({
+    this.publicApi.submitContactMessage(this.blogSlug(), this.formData).subscribe({
       next: () => {
         this.submitting.set(false);
         this.submitSuccess.set(true);

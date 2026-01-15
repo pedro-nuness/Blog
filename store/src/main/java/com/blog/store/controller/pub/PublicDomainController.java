@@ -1,6 +1,6 @@
 package com.blog.store.controller.pub;
 
-import com.blog.store.dto.response.BlogResponse;
+import com.blog.store.dto.response.BlogConfigResponse;
 import com.blog.store.dto.response.PageResponse;
 import com.blog.store.dto.response.PostResponse;
 import com.blog.store.dto.response.PostSummaryResponse;
@@ -33,11 +33,12 @@ public class PublicDomainController {
     private final BlogDomainResolver blogDomainResolver;
 
     /**
-     * Get current blog info based on the domain.
+     * Get current blog config based on the domain.
+     * Returns BlogConfigResponse with merged variables for theming.
      */
     @GetMapping("/blog")
-    @Operation(summary = "Get blog info", description = "Returns blog information based on the request domain")
-    public ResponseEntity<BlogResponse> getBlog(
+    @Operation(summary = "Get blog config", description = "Returns blog configuration with variables based on the request domain")
+    public ResponseEntity<BlogConfigResponse> getBlog(
             @RequestHeader(value = "X-Blog-Domain", required = false) String blogDomain,
             @RequestHeader(value = "Host", required = false) String host) {
         
@@ -49,10 +50,11 @@ public class PublicDomainController {
             return ResponseEntity.notFound().build();
         }
         
-        BlogResponse blog = blogService.getBlogBySlug(blogSlug);
+        // Use getBlogConfig to get BlogConfigResponse with merged variables
+        BlogConfigResponse config = blogService.getBlogConfig(blogSlug);
         return ResponseEntity.ok()
                 .header("Cache-Control", "public, max-age=3600")
-                .body(blog);
+                .body(config);
     }
 
     /**

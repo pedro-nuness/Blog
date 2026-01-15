@@ -1,9 +1,7 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PublicApiService } from '../../../core/services';
-import { BlogConfigResponse } from '../../../core/models';
-import { environment } from '../../../../environments/environment';
+import { BlogThemeService } from '../../../core/services';
 
 @Component({
   selector: 'app-about-page',
@@ -334,54 +332,29 @@ import { environment } from '../../../../environments/environment';
     }
   `,
 })
-export class AboutPageComponent implements OnInit {
-  private readonly publicApi = inject(PublicApiService);
+export class AboutPageComponent {
+  private readonly blogTheme = inject(BlogThemeService);
 
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
-  readonly blogConfig = signal<BlogConfigResponse | null>(null);
+  // Blog config from centralized service
+  readonly blogConfig$ = this.blogTheme.blogConfig$;
 
   // Computed content from variables or defaults
   readonly aboutLead = computed(() => 
-    this.getVariable('--about-lead') || 
+    this.blogTheme.getVariable('--about-lead') || 
     'Somos um blog dedicado a trazer o melhor conteúdo para você. Nossa equipe trabalha incansavelmente para criar artigos informativos, dicas úteis e recomendações de produtos que fazem a diferença no seu dia a dia.'
   );
 
   readonly aboutMission = computed(() => 
-    this.getVariable('--about-mission') || 
+    this.blogTheme.getVariable('--about-mission') || 
     'Nossa missão é simplificar suas decisões de compra e fornecer informações valiosas que ajudem você a fazer escolhas mais inteligentes. Acreditamos que conhecimento é poder, e queremos compartilhar esse poder com você.'
   );
 
   readonly aboutWhatWeDo = computed(() => 
-    this.getVariable('--about-what-we-do') || 
+    this.blogTheme.getVariable('--about-what-we-do') || 
     'Pesquisamos, testamos e avaliamos produtos e serviços para oferecer recomendações genuínas. Nosso conteúdo é criado com base em experiências reais e análises detalhadas, garantindo que você tenha acesso às melhores informações disponíveis.'
   );
 
-  readonly postsCount = computed(() => this.getVariable('--about-posts-count') || '50');
-  readonly productsCount = computed(() => this.getVariable('--about-products-count') || '100');
-  readonly readersCount = computed(() => this.getVariable('--about-readers-count') || '10K');
-
-  ngOnInit(): void {
-    this.loadBlogConfig();
-  }
-
-  loadBlogConfig(): void {
-    this.publicApi.getBlog().subscribe({
-      next: (config) => this.blogConfig.set(config),
-      error: () => {
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => this.blogConfig.set(config),
-          error: () => {},
-        });
-      },
-    });
-  }
-
-  private getVariable(key: string): string {
-    const variables = this.blogConfig()?.variables;
-    if (variables && variables[key]) {
-      return variables[key];
-    }
-    return '';
-  }
+  readonly postsCount = computed(() => this.blogTheme.getVariable('--about-posts-count') || '50');
+  readonly productsCount = computed(() => this.blogTheme.getVariable('--about-products-count') || '100');
+  readonly readersCount = computed(() => this.blogTheme.getVariable('--about-readers-count') || '10K');
 }

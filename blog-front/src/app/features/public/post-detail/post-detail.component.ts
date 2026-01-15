@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
+import { PublicApiService, AnalyticsService, BlogThemeService } from '../../../core/services';
 import { PostResponse, PostProductResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { marked } from 'marked';
@@ -561,10 +561,10 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly analytics = inject(AnalyticsService);
-  private readonly theme = inject(ThemeService);
+  private readonly blogTheme = inject(BlogThemeService);
 
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
+  // Blog config from centralized service
+  readonly blogSlug = this.blogTheme.blogSlug;
   readonly post = signal<PostResponse | null>(null);
   readonly products = signal<PostProductResponse[]>([]);
   readonly loading = signal(true);
@@ -586,30 +586,12 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   );
 
   ngOnInit(): void {
-    // Load blog config to apply theme
-    this.loadBlogConfig();
-    
+    // Theme is already applied via APP_INITIALIZER
     this.route.params.subscribe((params) => {
       const postSlug = params['slug'];
       if (postSlug) {
         this.loadPost(postSlug);
       }
-    });
-  }
-
-  loadBlogConfig(): void {
-    this.publicApi.getBlog().subscribe({
-      next: (config) => {
-        // Apply white-label CSS variables from backend
-        this.theme.applyBlogTheme(config);
-      },
-      error: () => {
-        // Fallback to slug-based
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => this.theme.applyBlogTheme(config),
-          error: () => {},
-        });
-      },
     });
   }
 
@@ -623,7 +605,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
         this.post.set(post);
         this.loading.set(false);
         // Track pageview
-        this.analytics.trackPageview(this.blogSlug, slug);
+        this.analytics.trackPageview(this.blogSlug(), slug);
         // Carregar produtos do post
         this.loadPostProducts(slug);
       },
@@ -636,7 +618,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   }
 
   loadPostProducts(postSlug: string): void {
-    this.publicApi.getPostProducts(this.blogSlug, postSlug).subscribe({
+    this.publicApi.getPostProducts(this.blogSlug(), postSlug).subscribe({
       next: (products) => {
         this.products.set(products);
       },
@@ -667,7 +649,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   }
 
   trackClick(linkId: string): void {
-    this.analytics.trackLinkClick(this.blogSlug, this.post()?.slug || '', linkId);
+    this.analytics.trackLinkClick(this.blogSlug(), this.post()?.slug || '', linkId);
   }
 
   ngOnDestroy(): void {

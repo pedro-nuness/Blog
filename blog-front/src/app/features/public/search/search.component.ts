@@ -2,8 +2,8 @@ import { Component, inject, OnInit, signal, computed, effect } from '@angular/co
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, ThemeService } from '../../../core/services';
-import { BlogConfigResponse, PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
+import { PublicApiService, BlogThemeService } from '../../../core/services';
+import { PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
 
@@ -190,7 +190,7 @@ import { PostCardComponent } from '../post-card/post-card.component';
               <!-- Results Grid -->
               <div class="results-grid">
                 @for (post of posts(); track post.id) {
-                  <app-post-card [post]="post" [blogSlug]="blogSlug" />
+                  <app-post-card [post]="post" [blogSlug]="blogSlug()" />
                 }
               </div>
 
@@ -948,12 +948,12 @@ import { PostCardComponent } from '../post-card/post-card.component';
 })
 export class SearchComponent implements OnInit {
   private readonly publicApi = inject(PublicApiService);
-  private readonly theme = inject(ThemeService);
+  private readonly blogTheme = inject(BlogThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
+  // Blog config from centralized service
+  readonly blogSlug = this.blogTheme.blogSlug;
   readonly posts = signal<PostSummaryResponse[]>([]);
   readonly categories = signal<CategoryResponse[]>([]);
   readonly pagination = signal<PageResponse<PostSummaryResponse> | null>(null);
@@ -1000,7 +1000,7 @@ export class SearchComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCategories();
-    this.loadBlogConfig();
+    // Theme is already applied via APP_INITIALIZER
 
     // Handle query params
     this.route.queryParams.subscribe(params => {
@@ -1018,19 +1018,8 @@ export class SearchComponent implements OnInit {
     });
   }
 
-  loadBlogConfig(): void {
-    this.publicApi.getBlog().subscribe({
-      next: (config) => this.theme.applyBlogTheme(config),
-      error: () => {
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => this.theme.applyBlogTheme(config),
-        });
-      },
-    });
-  }
-
   loadCategories(): void {
-    this.publicApi.getCategories(this.blogSlug).subscribe({
+    this.publicApi.getCategories(this.blogSlug()).subscribe({
       next: (categories) => {
         this.categories.set(categories);
         // Set selected category object if we have an ID
@@ -1059,7 +1048,7 @@ export class SearchComponent implements OnInit {
       },
       error: () => {
         // Fallback to slug-based
-        this.publicApi.searchPosts(this.blogSlug, {
+        this.publicApi.searchPosts(this.blogSlug(), {
           q: this.currentQuery() || undefined,
           categoryId: this.selectedCategoryId() || undefined,
           page: this.currentPage(),

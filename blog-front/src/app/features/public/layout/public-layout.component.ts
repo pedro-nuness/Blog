@@ -1,10 +1,8 @@
-import { Component, inject, OnInit, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, ThemeService } from '../../../core/services';
-import { BlogConfigResponse } from '../../../core/models';
-import { environment } from '../../../../environments/environment';
+import { BlogThemeService } from '../../../core/services';
 
 interface NavLink {
   label: string;
@@ -553,24 +551,23 @@ interface NavLink {
     }
   `,
 })
-export class PublicLayoutComponent implements OnInit {
-  private readonly publicApi = inject(PublicApiService);
-  private readonly theme = inject(ThemeService);
-
-  // Use domain-based slug resolution
-  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
-  readonly blogConfig = signal<BlogConfigResponse | null>(null);
+export class PublicLayoutComponent {
+  private readonly blogTheme = inject(BlogThemeService);
 
   // UI State
   readonly mobileMenuOpen = signal(false);
   readonly searchOpen = signal(false);
   searchQuery = '';
 
+  // Blog config from centralized service (already loaded at app startup)
+  readonly blogConfig$ = this.blogTheme.blogConfig$;
+  readonly blogSlug = this.blogTheme.blogSlug;
+
   // Computed values from blog config variables
-  readonly blogName = computed(() => this.blogConfig()?.blogName || 'Blog');
-  readonly logoUrl = computed(() => this.getVariable('--logo-url'));
-  readonly logoHeight = computed(() => this.getVariable('--logo-height') || '40px');
-  readonly isHeaderSticky = computed(() => this.getVariable('--header-sticky') === 'true');
+  readonly blogName = computed(() => this.blogConfig$()?.blogName || 'Blog');
+  readonly logoUrl = computed(() => this.blogTheme.getVariable('--logo-url'));
+  readonly logoHeight = computed(() => this.blogTheme.getVariable('--logo-height') || '40px');
+  readonly isHeaderSticky = computed(() => this.blogTheme.getVariable('--header-sticky') === 'true');
   
   // Navigation (static - not customizable per blog)
   readonly navLinks: NavLink[] = [
@@ -585,52 +582,20 @@ export class PublicLayoutComponent implements OnInit {
   ];
 
   // Social Links - only return if URL is not empty
-  readonly socialFacebook = computed(() => this.getVariable('--social-facebook')?.trim() || '');
-  readonly socialInstagram = computed(() => this.getVariable('--social-instagram')?.trim() || '');
-  readonly socialTwitter = computed(() => this.getVariable('--social-twitter')?.trim() || '');
-  readonly socialYoutube = computed(() => this.getVariable('--social-youtube')?.trim() || '');
-  readonly socialTiktok = computed(() => this.getVariable('--social-tiktok')?.trim() || '');
-  readonly socialPinterest = computed(() => this.getVariable('--social-pinterest')?.trim() || '');
+  readonly socialFacebook = computed(() => this.blogTheme.getVariable('--social-facebook')?.trim() || '');
+  readonly socialInstagram = computed(() => this.blogTheme.getVariable('--social-instagram')?.trim() || '');
+  readonly socialTwitter = computed(() => this.blogTheme.getVariable('--social-twitter')?.trim() || '');
+  readonly socialYoutube = computed(() => this.blogTheme.getVariable('--social-youtube')?.trim() || '');
+  readonly socialTiktok = computed(() => this.blogTheme.getVariable('--social-tiktok')?.trim() || '');
+  readonly socialPinterest = computed(() => this.blogTheme.getVariable('--social-pinterest')?.trim() || '');
 
   // Footer
   readonly footerAbout = computed(() => 
-    this.getVariable('--footer-about') || 'Somos apaixonados por compartilhar conhecimento.'
+    this.blogTheme.getVariable('--footer-about') || 'Somos apaixonados por compartilhar conhecimento.'
   );
   readonly footerCopyright = computed(() => 
-    this.getVariable('--footer-copyright') || `© ${new Date().getFullYear()} Blog. Todos os direitos reservados.`
+    this.blogTheme.getVariable('--footer-copyright') || `© ${new Date().getFullYear()} Blog. Todos os direitos reservados.`
   );
-
-  ngOnInit(): void {
-    this.loadBlogConfig();
-  }
-
-  loadBlogConfig(): void {
-    // Use domain-based API
-    this.publicApi.getBlog().subscribe({
-      next: (config) => {
-        this.blogConfig.set(config);
-        this.theme.applyBlogTheme(config);
-      },
-      error: () => {
-        // Fallback to slug-based
-        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
-          next: (config) => {
-            this.blogConfig.set(config);
-            this.theme.applyBlogTheme(config);
-          },
-          error: (err) => console.error('Error loading blog config:', err),
-        });
-      },
-    });
-  }
-
-  private getVariable(key: string): string {
-    const variables = this.blogConfig()?.variables;
-    if (variables && variables[key]) {
-      return variables[key];
-    }
-    return '';
-  }
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update(v => !v);
