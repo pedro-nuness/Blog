@@ -1,6 +1,7 @@
 package com.blog.store.service;
 
 import com.blog.store.domain.entity.Blog;
+import com.blog.store.domain.entity.Category;
 import com.blog.store.domain.entity.Post;
 import com.blog.store.domain.entity.PublicFile;
 import com.blog.store.domain.entity.User;
@@ -13,6 +14,7 @@ import com.blog.store.dto.response.PostSummaryResponse;
 import com.blog.store.exception.ResourceAlreadyExistsException;
 import com.blog.store.exception.ResourceNotFoundException;
 import com.blog.store.mapper.PostMapper;
+import com.blog.store.repository.CategoryRepository;
 import com.blog.store.repository.PostRepository;
 import com.blog.store.repository.PublicFileRepository;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +30,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -38,6 +43,7 @@ import java.util.stream.Collectors;
 public class PostService {
 
     private final PostRepository postRepository;
+    private final CategoryRepository categoryRepository;
     private final PublicFileRepository publicFileRepository;
     private final BlogService blogService;
     private final PostMapper postMapper;
@@ -58,6 +64,17 @@ public class PostService {
             PublicFile featuredImage = publicFileRepository.findById(request.getFeaturedImageId())
                     .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getFeaturedImageId()));
             post.setFeaturedImage(featuredImage);
+        }
+
+        // Handle categories
+        if (request.getCategoryIds() != null && !request.getCategoryIds().isEmpty()) {
+            Set<Category> categories = new HashSet<>();
+            for (UUID categoryId : request.getCategoryIds()) {
+                Category category = categoryRepository.findById(categoryId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Category", "id", categoryId));
+                categories.add(category);
+            }
+            post.setCategories(categories);
         }
 
         // Auto-set status based on publishedAt
@@ -166,6 +183,11 @@ public class PostService {
                 post.setPublishedAt(Instant.now());
             }
         }
+
+        // Handle publishedAt update
+        if (request.getPublishedAt() != null) {
+            post.setPublishedAt(request.getPublishedAt());
+        }
         
         // Ensure PUBLISHED posts always have publishedAt set
         if (post.getStatus() == PostStatus.PUBLISHED && post.getPublishedAt() == null) {
@@ -180,6 +202,17 @@ public class PostService {
             PublicFile featuredImage = publicFileRepository.findById(request.getFeaturedImageId())
                     .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getFeaturedImageId()));
             post.setFeaturedImage(featuredImage);
+        }
+
+        // Handle categories update
+        if (request.getCategoryIds() != null) {
+            Set<Category> categories = new HashSet<>();
+            for (UUID categoryId : request.getCategoryIds()) {
+                Category category = categoryRepository.findById(categoryId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Category", "id", categoryId));
+                categories.add(category);
+            }
+            post.setCategories(categories);
         }
 
         Post updatedPost = postRepository.save(post);

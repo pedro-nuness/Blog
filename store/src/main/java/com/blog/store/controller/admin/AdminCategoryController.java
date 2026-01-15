@@ -31,10 +31,21 @@ public class AdminCategoryController {
     @Operation(summary = "List categories", description = "Get all categories for a blog")
     public ResponseEntity<PageResponse<CategoryResponse>> getAllCategories(
             @PathVariable String blogSlug,
+            @RequestParam(required = false) Boolean forPosts,
+            @RequestParam(required = false) Boolean forProducts,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         UUID blogId = blogService.getBlogBySlug(blogSlug).getId();
-        return ResponseEntity.ok(categoryService.getAllCategories(blogId, page, size));
+        return ResponseEntity.ok(categoryService.getAllCategories(blogId, forPosts, forProducts, page, size));
+    }
+
+    @GetMapping("/{categoryId}")
+    @Operation(summary = "Get category", description = "Get a single category by ID")
+    public ResponseEntity<CategoryResponse> getCategory(
+            @PathVariable String blogSlug,
+            @PathVariable UUID categoryId) {
+        UUID blogId = blogService.getBlogBySlug(blogSlug).getId();
+        return ResponseEntity.ok(categoryService.getCategoryById(blogId, categoryId));
     }
 
     @PostMapping

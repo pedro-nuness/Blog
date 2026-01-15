@@ -1,266 +1,256 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
+import { CommonModule, CurrencyPipe } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { AdminApiService } from '../../../../core/services/admin-api.service';
-import {
-  ProductResponse,
+import { AdminApiService } from '../../../../core/services';
+import { 
+  ProductResponse, 
+  UpdateProductRequest,
   StoreResponse,
   ProductLinkResponse,
-  UpdateProductRequest,
   CreateProductLinkRequest,
-  UpdateProductLinkRequest
+  UpdateProductLinkRequest,
+  CategoryResponse
 } from '../../../../core/models';
 import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-product-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, DatePipe, CurrencyPipe],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyPipe, RouterLink],
   template: `
     <div class="product-detail-page">
       <header class="page-header">
         <div class="header-left">
-          <a [routerLink]="['/admin/blogs', blogSlug()]" class="back-link">← Voltar para o Blog</a>
-          @if (product()) {
-            <h1>{{ product()!.name }}</h1>
-            <span class="status-badge" [class.active]="product()!.active" [class.inactive]="!product()!.active">
-              {{ product()!.active ? 'Ativo' : 'Inativo' }}
-            </span>
-          } @else {
-            <h1>Carregando...</h1>
-          }
-        </div>
-        @if (product()) {
-          <div class="header-actions">
-            <button class="btn-toggle" (click)="toggleActive()">
-              <span class="material-symbols-outlined">{{ product()!.active ? 'toggle_on' : 'toggle_off' }}</span> {{ product()!.active ? 'Desativar' : 'Ativar' }}
-            </button>
-            <button class="btn-delete" (click)="deleteProduct()"><span class="material-symbols-outlined">delete</span> Excluir</button>
+          <a [routerLink]="['/admin/blogs', slug()]" class="back-link">
+            <span class="material-symbols-outlined">arrow_back</span> Voltar
+          </a>
+          <div class="title-section">
+            <h1>{{ product()?.name || 'Produto' }}</h1>
+            <p>Gerencie os detalhes e links de afiliado</p>
           </div>
-        }
+        </div>
+        <div class="header-actions">
+          <button (click)="toggleActive()" class="btn-toggle" [class.active]="product()?.active">
+            <span class="material-symbols-outlined">{{ product()?.active ? 'toggle_on' : 'toggle_off' }}</span>
+            {{ product()?.active ? 'Ativo' : 'Inativo' }}
+          </button>
+          <button (click)="confirmDelete()" class="btn-delete">
+            <span class="material-symbols-outlined">delete</span> Excluir
+          </button>
+        </div>
       </header>
 
       @if (loading()) {
         <div class="loading">
           <div class="spinner"></div>
-          <p>Carregando...</p>
+          <p>Carregando produto...</p>
         </div>
       } @else if (product()) {
         <div class="content-grid">
-          <!-- Product Info -->
-          <div class="card product-card">
-            <div class="card-header">
-              <h2><span class="material-symbols-outlined">inventory_2</span> Informações do Produto</h2>
-            </div>
-            <form [formGroup]="productForm" (ngSubmit)="saveProduct()" class="card-body">
-              <div class="product-image-section">
-                @if (imagePreview()) {
-                  <div class="image-preview">
-                    <img [src]="imagePreview()" [alt]="product()!.name" />
-                    <button type="button" class="remove-image" (click)="removeImage()">✕</button>
-                  </div>
-                } @else {
-                  <div class="upload-placeholder" (click)="imageInput.click()">
-                    <span class="material-symbols-outlined">photo_camera</span>
-                    <span>Adicionar imagem</span>
-                  </div>
-                }
-                <input #imageInput type="file" accept="image/*" (change)="onImageSelected($event)" hidden />
-                <input type="url" formControlName="imageUrl" placeholder="Ou insira uma URL de imagem" class="url-input" />
-              </div>
-
+          <!-- Informações do Produto -->
+          <section class="card product-info-card">
+            <h2><span class="material-symbols-outlined">inventory_2</span> Informações do Produto</h2>
+            <form [formGroup]="form" (ngSubmit)="saveProduct()">
               <div class="form-row">
                 <div class="form-group">
                   <label for="name">Nome *</label>
-                  <input type="text" id="name" formControlName="name" />
+                  <input type="text" id="name" formControlName="name" placeholder="Nome do produto" />
                 </div>
                 <div class="form-group">
                   <label for="brand">Marca</label>
-                  <input type="text" id="brand" formControlName="brand" />
+                  <input type="text" id="brand" formControlName="brand" placeholder="Marca" />
                 </div>
               </div>
 
               <div class="form-group">
                 <label for="description">Descrição</label>
-                <textarea id="description" formControlName="description" rows="3"></textarea>
+                <textarea id="description" formControlName="description" rows="3" placeholder="Descrição do produto"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label>Imagem do Produto</label>
+                <div class="image-upload-area">
+                  @if (imagePreview() || product()?.imageId || product()?.imageUrl) {
+                    <div class="image-preview">
+                      <img [src]="imagePreview() || getImageUrl(product()!)" alt="Preview" />
+                      <button type="button" (click)="removeImage()" class="remove-image">✕</button>
+                    </div>
+                  } @else {
+                    <div class="upload-placeholder" (click)="imageInput.click()">
+                      <span class="icon material-symbols-outlined">photo_camera</span>
+                      <span>Clique para selecionar uma imagem</span>
+                    </div>
+                  }
+                  <input 
+                    #imageInput
+                    type="file" 
+                    accept="image/*" 
+                    (change)="onImageSelected($event)" 
+                    style="display: none"
+                  />
+                  @if (uploadingImage()) {
+                    <div class="upload-progress">Enviando imagem...</div>
+                  }
+                </div>
+                <div class="form-hint">Ou insira uma URL:</div>
+                <input type="url" id="imageUrl" formControlName="imageUrl" placeholder="https://..." />
               </div>
 
               <div class="form-row">
                 <div class="form-group">
-                  <label for="category">Categoria</label>
-                  <input type="text" id="category" formControlName="category" />
+                  <label for="rating">Avaliação</label>
+                  <input type="number" id="rating" formControlName="rating" step="0.1" min="0" max="5" placeholder="4.5" />
                 </div>
                 <div class="form-group">
-                  <label for="rating">Avaliação</label>
-                  <input type="number" id="rating" formControlName="rating" step="0.1" min="0" max="5" />
+                  <label for="reviewCount">Nº Avaliações</label>
+                  <input type="number" id="reviewCount" formControlName="reviewCount" min="0" placeholder="0" />
                 </div>
               </div>
 
-              @if (productError()) {
-                <div class="alert alert-error">{{ productError() }}</div>
-              }
-              @if (productSuccess()) {
-                <div class="alert alert-success">{{ productSuccess() }}</div>
-              }
-
-              <div class="form-actions">
-                <button type="submit" class="btn-save" [disabled]="savingProduct()">
-                  {{ savingProduct() ? 'Salvando...' : 'Salvar Alterações' }}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Links Section -->
-          <div class="card links-card">
-            <div class="card-header">
-              <h2><span class="material-symbols-outlined">link</span> Links de Afiliado</h2>
-              <button class="btn-add-small" (click)="openLinkModal()">+ Novo Link</button>
-            </div>
-            <div class="card-body">
-              @if (product()!.links && product()!.links.length > 0) {
-                <div class="links-list">
-                  @for (link of product()!.links; track link.id) {
-                    <div class="link-item">
-                      <div class="link-store" [style.border-left-color]="link.store.color || '#667eea'">
-                        <div class="store-info">
-                          <strong>{{ link.store.name }}</strong>
-                          @if (link.isBestPrice) {
-                            <span class="best-badge"><span class="material-symbols-outlined">star</span> Melhor Preço</span>
+              <!-- Categorias -->
+              <div class="form-group">
+                <label>Categorias</label>
+                <div class="categories-selection">
+                  @if (loadingCategories()) {
+                    <div class="loading-inline">Carregando categorias...</div>
+                  } @else if (categories().length === 0) {
+                    <div class="no-categories">
+                      <span>Nenhuma categoria cadastrada.</span>
+                      <a [routerLink]="['/admin/blogs', slug(), 'product-categories']" class="create-category-link">Criar categorias</a>
+                    </div>
+                  } @else {
+                    <div class="category-chips">
+                      @for (category of categories(); track category.id) {
+                        <button 
+                          type="button"
+                          class="category-chip"
+                          [class.selected]="selectedCategoryIds().has(category.id)"
+                          [style.--cat-color]="category.color || '#667eea'"
+                          (click)="toggleCategory(category.id)"
+                        >
+                          @if (category.icon) {
+                            <span class="cat-icon material-symbols-outlined">{{ category.icon }}</span>
                           }
-                        </div>
-                        <span class="link-status" [class.active]="link.active">
-                          <span class="material-symbols-outlined">{{ link.active ? 'check_circle' : 'cancel' }}</span> {{ link.active ? 'Ativo' : 'Inativo' }}
-                        </span>
-                      </div>
-                      <div class="link-details">
-                        <a [href]="link.affiliateUrl" target="_blank" class="link-url">{{ link.affiliateUrl }}</a>
-                        <div class="link-meta">
-                          @if (link.price) {
-                            <div class="link-prices">
-                              @if (link.originalPrice && link.originalPrice > link.price) {
-                                <span class="original-price">{{ link.originalPrice | currency:'BRL' }}</span>
-                              }
-                              <span class="current-price">{{ link.price | currency:'BRL' }}</span>
-                            </div>
+                          {{ category.name }}
+                          @if (selectedCategoryIds().has(category.id)) {
+                            <span class="check material-symbols-outlined">check</span>
                           }
-                          <span class="clicks">{{ link.clickCount }} cliques</span>
-                        </div>
-                      </div>
-                      <div class="link-actions">
-                        <button (click)="editLink(link)" class="btn-icon" title="Editar"><span class="material-symbols-outlined">edit</span></button>
-                        <button (click)="deleteLink(link)" class="btn-icon btn-icon-delete" title="Excluir"><span class="material-symbols-outlined">delete</span></button>
-                      </div>
+                        </button>
+                      }
                     </div>
                   }
                 </div>
-              } @else {
-                <div class="empty-links">
-                  <span class="material-symbols-outlined">link</span>
-                  <p>Nenhum link cadastrado</p>
-                  <button class="btn-add-small" (click)="openLinkModal()">+ Adicionar link</button>
-                </div>
-              }
-            </div>
-          </div>
+              </div>
 
-          <!-- Info Card -->
-          <div class="card info-card">
-            <div class="card-header">
-              <h2><span class="material-symbols-outlined">info</span> Informações</h2>
-            </div>
-            <div class="card-body">
-              <dl>
-                <dt>ID</dt>
-                <dd><code>{{ product()!.id }}</code></dd>
-                <dt>Blog</dt>
-                <dd>{{ product()!.blogSlug }}</dd>
-                <dt>Criado em</dt>
-                <dd>{{ product()!.createdAt | date:'dd/MM/yyyy HH:mm' }}</dd>
-                <dt>Atualizado em</dt>
-                <dd>{{ product()!.updatedAt | date:'dd/MM/yyyy HH:mm' }}</dd>
-              </dl>
-            </div>
-          </div>
-        </div>
-      }
-
-      <!-- Link Modal -->
-      @if (showLinkModal()) {
-        <div class="modal-overlay" (click)="closeLinkModal()">
-          <div class="modal" (click)="$event.stopPropagation()">
-            <div class="modal-header">
-              <h2>{{ editingLink() ? 'Editar Link' : 'Novo Link' }}</h2>
-              <button class="btn-close" (click)="closeLinkModal()">✕</button>
-            </div>
-            <form [formGroup]="linkForm" (ngSubmit)="saveLink()" class="modal-body">
-              <div class="form-group">
-                <label for="storeId">Loja *</label>
-                <select id="storeId" formControlName="storeId">
-                  <option value="">Selecione uma loja</option>
-                  @for (store of stores(); track store.id) {
-                    <option [value]="store.id">{{ store.name }}</option>
-                  }
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="affiliateUrl">URL de Afiliado *</label>
-                <input type="url" id="affiliateUrl" formControlName="affiliateUrl" placeholder="https://..." />
-              </div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label for="price">Preço Atual</label>
-                  <input type="number" id="price" formControlName="price" step="0.01" />
-                </div>
-                <div class="form-group">
-                  <label for="originalPrice">Preço Original</label>
-                  <input type="number" id="originalPrice" formControlName="originalPrice" step="0.01" />
-                </div>
-              </div>
-              <div class="form-row checkboxes">
-                <label class="checkbox-label">
-                  <input type="checkbox" formControlName="active" />
-                  Ativo
-                </label>
-                <label class="checkbox-label">
-                  <input type="checkbox" formControlName="isBestPrice" />
-                  <span class="material-symbols-outlined">star</span> Melhor Preço
-                </label>
-              </div>
-              @if (linkError()) {
-                <div class="alert alert-error">{{ linkError() }}</div>
+              @if (error()) {
+                <div class="alert-error">{{ error() }}</div>
               }
-              <div class="modal-actions">
-                <button type="button" class="btn-cancel" (click)="closeLinkModal()">Cancelar</button>
-                <button type="submit" class="btn-save" [disabled]="savingLink()">
-                  {{ savingLink() ? 'Salvando...' : (editingLink() ? 'Atualizar' : 'Adicionar') }}
+
+              <div class="form-actions">
+                <button type="submit" [disabled]="form.invalid || saving()" class="btn-primary">
+                  {{ saving() ? 'Salvando...' : 'Salvar Alterações' }}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      }
+          </section>
 
-      <!-- Delete Modal -->
-      @if (showDeleteModal()) {
-        <div class="modal-overlay" (click)="showDeleteModal.set(false)">
-          <div class="modal modal-small" (click)="$event.stopPropagation()">
-            <div class="modal-header">
-              <h2><span class="material-symbols-outlined">warning</span> Confirmar Exclusão</h2>
-              <button class="btn-close" (click)="showDeleteModal.set(false)">✕</button>
+          <!-- Links de Afiliado -->
+          <section class="card links-card">
+            <h2><span class="material-symbols-outlined">link</span> Links de Afiliado</h2>
+            
+            <!-- Lista de Links -->
+            <div class="links-list">
+              @if (product()?.links?.length) {
+                @for (link of product()!.links; track link.id) {
+                  <div class="link-item" [style.border-left-color]="link.store.color">
+                    <div class="link-header">
+                      <strong>{{ link.store.name }}</strong>
+                      @if (link.isBestPrice) {
+                        <span class="best-badge"><span class="material-symbols-outlined">star</span> Melhor Preço</span>
+                      }
+                      <span class="status-badge" [class.active]="link.active">{{ link.active ? 'Ativo' : 'Inativo' }}</span>
+                    </div>
+                    <div class="link-url">{{ link.affiliateUrl }}</div>
+                    @if (link.price) {
+                      <div class="link-prices">
+                        @if (link.originalPrice && link.originalPrice > link.price) {
+                          <span class="original">{{ link.originalPrice | currency:(link.currency || 'BRL') }}</span>
+                        }
+                        <span class="current">{{ link.price | currency:(link.currency || 'BRL') }}</span>
+                      </div>
+                    }
+                    <div class="link-stats">{{ link.clickCount }} cliques</div>
+                    <div class="link-actions">
+                      <button (click)="editLink(link)" class="btn-icon"><span class="material-symbols-outlined">edit</span></button>
+                      <button (click)="deleteLink(link)" class="btn-icon btn-delete"><span class="material-symbols-outlined">delete</span></button>
+                    </div>
+                  </div>
+                }
+              } @else {
+                <p class="no-links">Nenhum link cadastrado.</p>
+              }
             </div>
-            <div class="modal-body">
-              <p class="delete-warning">Excluir o produto <strong>{{ product()?.name }}</strong>?</p>
-              <p class="delete-info">Esta ação não pode ser desfeita. Todos os links de afiliado serão removidos.</p>
-              <div class="modal-actions">
-                <button type="button" class="btn-cancel" (click)="showDeleteModal.set(false)">Cancelar</button>
-                <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="deleting()">
-                  {{ deleting() ? 'Excluindo...' : 'Excluir' }}
-                </button>
-              </div>
+
+            <!-- Formulário de Link -->
+            <div class="new-link-section">
+              <h3>{{ editingLink() ? 'Editar Link' : 'Adicionar Link' }}</h3>
+              <form [formGroup]="linkForm" (ngSubmit)="saveLink()">
+                <div class="form-group">
+                  <label for="storeId">Loja *</label>
+                  <select id="storeId" formControlName="storeId">
+                    <option value="">Selecione uma loja</option>
+                    @for (store of stores(); track store.id) {
+                      <option [value]="store.id">{{ store.name }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="affiliateUrl">URL de Afiliado *</label>
+                  <input type="url" id="affiliateUrl" formControlName="affiliateUrl" placeholder="https://..." />
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="price">Preço</label>
+                    <input type="number" id="price" formControlName="price" step="0.01" placeholder="0.00" />
+                  </div>
+                  <div class="form-group">
+                    <label for="originalPrice">Preço Original</label>
+                    <input type="number" id="originalPrice" formControlName="originalPrice" step="0.01" placeholder="0.00" />
+                  </div>
+                  <div class="form-group">
+                    <label for="currency">Moeda</label>
+                    <select id="currency" formControlName="currency">
+                      <option value="BRL">BRL</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row checkboxes">
+                  <label class="checkbox-label">
+                    <input type="checkbox" formControlName="active" />
+                    Ativo
+                  </label>
+                  <label class="checkbox-label">
+                    <input type="checkbox" formControlName="isBestPrice" />
+                    <span class="material-symbols-outlined">star</span> Melhor Preço
+                  </label>
+                </div>
+                @if (linkError()) {
+                  <div class="alert-error">{{ linkError() }}</div>
+                }
+                <div class="form-actions">
+                  @if (editingLink()) {
+                    <button type="button" (click)="cancelEditLink()" class="btn-secondary">Cancelar</button>
+                  }
+                  <button type="submit" [disabled]="linkForm.invalid || savingLink()" class="btn-primary">
+                    {{ savingLink() ? 'Salvando...' : (editingLink() ? 'Atualizar' : 'Adicionar') }}
+                  </button>
+                </div>
+              </form>
             </div>
-          </div>
+          </section>
         </div>
       }
     </div>
@@ -268,96 +258,103 @@ import { environment } from '../../../../../environments/environment';
   styles: `
     .product-detail-page {
       padding: 2rem;
-      max-width: 1200px;
+      max-width: 1400px;
       margin: 0 auto;
     }
 
     .page-header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       margin-bottom: 2rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid #e2e8f0;
+      gap: 1rem;
+      flex-wrap: wrap;
     }
 
     .header-left {
       display: flex;
-      align-items: center;
-      gap: 1rem;
+      flex-direction: column;
+      gap: 0.5rem;
     }
 
     .back-link {
-      color: #64748b;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      color: #667eea;
       text-decoration: none;
-      font-size: 0.875rem;
-      &:hover { color: #334155; }
+      font-size: 0.9rem;
+      &:hover { text-decoration: underline; }
     }
 
-    h1 {
+    .title-section h1 {
       margin: 0;
-      font-size: 1.5rem;
-      color: #1e293b;
+      color: #1a1a2e;
     }
 
-    .status-badge {
-      padding: 0.25rem 0.75rem;
-      border-radius: 1rem;
-      font-size: 0.75rem;
-      font-weight: 600;
-      &.active { background: #dcfce7; color: #166534; }
-      &.inactive { background: #fee2e2; color: #991b1b; }
+    .title-section p {
+      margin: 0.25rem 0 0;
+      color: #666;
     }
 
     .header-actions {
       display: flex;
-      gap: 0.5rem;
-    }
-
-    .btn-toggle, .btn-delete {
-      padding: 0.5rem 1rem;
-      border-radius: 0.5rem;
-      font-size: 0.875rem;
-      cursor: pointer;
-      transition: all 0.2s;
+      gap: 0.75rem;
     }
 
     .btn-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
       background: white;
-      border: 1px solid #e2e8f0;
-      &:hover { background: #f8fafc; }
+      cursor: pointer;
+      color: #999;
+      &.active { color: #10b981; border-color: #10b981; }
     }
 
     .btn-delete {
-      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
       border: 1px solid #ef4444;
+      border-radius: 8px;
+      background: white;
       color: #ef4444;
-      &:hover { background: #ef4444; color: white; }
+      cursor: pointer;
+      &:hover { background: #fef2f2; }
     }
 
     .loading {
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       padding: 4rem;
-      color: #64748b;
+      gap: 1rem;
     }
 
     .spinner {
       width: 40px;
       height: 40px;
-      border: 3px solid #e2e8f0;
-      border-top-color: #667eea;
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
       border-radius: 50%;
       animation: spin 1s linear infinite;
     }
 
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
 
     .content-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
+      gap: 2rem;
     }
 
     @media (max-width: 1024px) {
@@ -366,86 +363,39 @@ import { environment } from '../../../../../environments/environment';
 
     .card {
       background: white;
-      border-radius: 1rem;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-      overflow: hidden;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+      h2 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0 0 1.5rem;
+        font-size: 1.25rem;
+        color: #1a1a2e;
+        .material-symbols-outlined { color: #667eea; }
+      }
     }
 
-    .card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 1rem 1.5rem;
-      border-bottom: 1px solid #f1f5f9;
-      h2 { margin: 0; font-size: 1rem; color: #1e293b; }
-    }
+    .form-group {
+      margin-bottom: 1rem;
 
-    .card-body { padding: 1.5rem; }
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: #333;
+      }
 
-    .product-card { grid-column: 1 / -1; }
-    .links-card { grid-column: 1 / -1; }
-
-    .product-image-section {
-      display: flex;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-      align-items: flex-start;
-    }
-
-    .image-preview {
-      position: relative;
-      width: 150px;
-      height: 150px;
-      flex-shrink: 0;
-      img {
+      input, textarea, select {
         width: 100%;
-        height: 100%;
-        object-fit: contain;
-        border-radius: 0.5rem;
-        border: 1px solid #e2e8f0;
+        padding: 0.75rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 1rem;
+        &:focus { outline: none; border-color: #667eea; }
       }
-      .remove-image {
-        position: absolute;
-        top: -0.5rem;
-        right: -0.5rem;
-        background: #ef4444;
-        color: white;
-        border: none;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        cursor: pointer;
-        font-size: 0.75rem;
-      }
-    }
-
-    .upload-placeholder {
-      width: 150px;
-      height: 150px;
-      flex-shrink: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      background: #f8fafc;
-      border: 2px dashed #e2e8f0;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      color: #64748b;
-      font-size: 0.875rem;
-      transition: border-color 0.2s;
-      &:hover { border-color: #667eea; }
-      span:first-child { font-size: 2rem; }
-    }
-
-    .url-input {
-      flex: 1;
-      padding: 0.75rem;
-      border: 1px solid #e2e8f0;
-      border-radius: 0.5rem;
-      font-size: 0.875rem;
-      &:focus { outline: none; border-color: #667eea; }
     }
 
     .form-row {
@@ -455,348 +405,338 @@ import { environment } from '../../../../../environments/environment';
       &.checkboxes {
         display: flex;
         gap: 1.5rem;
-        margin-top: 0.5rem;
+        margin: 1rem 0;
       }
-    }
-
-    .form-group {
-      margin-bottom: 1rem;
-      label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-weight: 500;
-        color: #374151;
-        font-size: 0.875rem;
-      }
-      input, select, textarea {
-        width: 100%;
-        padding: 0.75rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 0.5rem;
-        font-size: 0.875rem;
-        &:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.1); }
-      }
-      textarea { resize: vertical; }
     }
 
     .checkbox-label {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      font-size: 0.875rem;
       cursor: pointer;
-      input { width: auto; accent-color: #667eea; }
+      input { width: auto; }
     }
 
-    .form-actions { text-align: right; margin-top: 1rem; }
-
-    .btn-save, .btn-add-small {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      border: none;
-      padding: 0.75rem 1.5rem;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      font-weight: 500;
-      transition: transform 0.2s, box-shadow 0.2s;
-      &:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102,126,234,0.3); }
-      &:disabled { opacity: 0.6; cursor: not-allowed; }
+    .form-hint {
+      font-size: 0.85rem;
+      color: #666;
+      margin: 0.5rem 0;
     }
 
-    .btn-add-small { padding: 0.5rem 1rem; font-size: 0.875rem; }
-
-    .alert {
-      padding: 0.75rem 1rem;
-      border-radius: 0.5rem;
-      margin-bottom: 1rem;
-      font-size: 0.875rem;
-      &.alert-error { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
-      &.alert-success { background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+    .image-upload-area {
+      margin-bottom: 0.5rem;
     }
 
-    .links-list {
+    .upload-placeholder {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .link-item {
-      display: grid;
-      grid-template-columns: 180px 1fr auto;
-      gap: 1rem;
-      padding: 1rem;
-      background: #f8fafc;
-      border-radius: 0.5rem;
-      border: 1px solid #e2e8f0;
-      align-items: center;
-    }
-
-    .link-store {
-      padding-left: 0.75rem;
-      border-left: 3px solid #667eea;
-      .store-info {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        strong { font-size: 0.9rem; }
-      }
-      .link-status {
-        font-size: 0.7rem;
-        color: #64748b;
-        &.active { color: #16a34a; }
-      }
-    }
-
-    .best-badge {
-      font-size: 0.65rem;
-      color: #f59e0b;
-    }
-
-    .link-details {
-      .link-url {
-        font-size: 0.75rem;
-        color: #667eea;
-        text-decoration: none;
-        display: block;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: 350px;
-        &:hover { text-decoration: underline; }
-      }
-      .link-meta {
-        display: flex;
-        gap: 1rem;
-        align-items: center;
-        margin-top: 0.25rem;
-      }
-      .link-prices {
-        display: flex;
-        gap: 0.5rem;
-        align-items: center;
-      }
-      .original-price {
-        font-size: 0.75rem;
-        color: #94a3b8;
-        text-decoration: line-through;
-      }
-      .current-price {
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: #16a34a;
-      }
-      .clicks {
-        font-size: 0.7rem;
-        color: #94a3b8;
-      }
-    }
-
-    .link-actions {
-      display: flex;
-      gap: 0.25rem;
-    }
-
-    .btn-icon {
-      background: transparent;
-      border: none;
-      padding: 0.25rem 0.5rem;
-      cursor: pointer;
-      border-radius: 0.25rem;
-      transition: background 0.2s;
-      &:hover { background: #e2e8f0; }
-      &.btn-icon-delete:hover { background: #fef2f2; }
-    }
-
-    .empty-links {
-      text-align: center;
-      padding: 2rem;
-      color: #64748b;
-      span { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
-      p { margin: 0 0 1rem; }
-    }
-
-    .info-card {
-      dl {
-        display: grid;
-        gap: 0.75rem;
-        margin: 0;
-      }
-      dt {
-        font-size: 0.75rem;
-        color: #64748b;
-        text-transform: uppercase;
-      }
-      dd {
-        margin: 0;
-        font-size: 0.875rem;
-        color: #1e293b;
-        code {
-          background: #f1f5f9;
-          padding: 0.25rem 0.5rem;
-          border-radius: 0.25rem;
-          font-size: 0.8rem;
-        }
-      }
-    }
-
-    // Modal
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.5);
-      display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
-      padding: 1rem;
+      padding: 2rem;
+      border: 2px dashed #e0e0e0;
+      border-radius: 8px;
+      cursor: pointer;
+      color: #999;
+      transition: border-color 0.2s;
+      &:hover { border-color: #667eea; }
+      .icon { font-size: 2rem; margin-bottom: 0.5rem; }
     }
 
-    .modal {
-      background: white;
-      border-radius: 1rem;
-      width: 100%;
-      max-width: 500px;
-      max-height: 90vh;
-      overflow-y: auto;
-      animation: slideIn 0.2s ease;
-      &.modal-small { max-width: 400px; }
+    .image-preview {
+      position: relative;
+      display: inline-block;
+      img {
+        max-width: 200px;
+        max-height: 200px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      .remove-image {
+        position: absolute;
+        top: -8px;
+        right: -8px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #ef4444;
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 12px;
+      }
     }
 
-    @keyframes slideIn {
-      from { transform: translateY(-20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
+    .upload-progress {
+      padding: 0.5rem;
+      color: #667eea;
+      font-size: 0.9rem;
     }
 
-    .modal-header {
+    .categories-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 1.25rem 1.5rem;
-      border-bottom: 1px solid #e2e8f0;
-      h2 { margin: 0; font-size: 1.125rem; }
+      margin-bottom: 0.5rem;
     }
 
-    .btn-close {
-      background: transparent;
-      border: none;
-      font-size: 1.25rem;
+    .manage-categories-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: #667eea;
+      text-decoration: none;
+      &:hover { text-decoration: underline; }
+      .material-symbols-outlined { font-size: 1rem; }
+    }
+
+    .categories-selection {
+      padding: 0.5rem 0;
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .category-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.75rem;
+      border: 2px solid #e0e0e0;
+      border-radius: 20px;
+      background: white;
       cursor: pointer;
-      color: #64748b;
-      padding: 0.25rem 0.5rem;
-      border-radius: 0.25rem;
-      &:hover { background: #f1f5f9; }
+      font-size: 0.9rem;
+      transition: all 0.2s;
+
+      &:hover { border-color: var(--cat-color, #667eea); }
+      &.selected {
+        border-color: var(--cat-color, #667eea);
+        background: color-mix(in srgb, var(--cat-color, #667eea) 10%, white);
+      }
+      .cat-icon { font-size: 1rem; }
+      .check { font-size: 1rem; color: var(--cat-color, #667eea); }
     }
 
-    .modal-body { padding: 1.5rem; }
+    .no-categories {
+      color: #666;
+      font-size: 0.9rem;
+    }
 
-    .modal-actions {
+    .create-category-link {
+      color: #667eea;
+      margin-left: 0.5rem;
+    }
+
+    .loading-inline {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .form-actions {
       display: flex;
       justify-content: flex-end;
       gap: 0.75rem;
       margin-top: 1.5rem;
     }
 
-    .btn-cancel {
-      background: white;
-      border: 1px solid #e2e8f0;
-      padding: 0.75rem 1.25rem;
-      border-radius: 0.5rem;
-      cursor: pointer;
-      font-weight: 500;
-      &:hover { background: #f8fafc; }
-    }
-
-    .btn-danger {
-      background: #ef4444;
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
       border: none;
-      padding: 0.75rem 1.25rem;
-      border-radius: 0.5rem;
-      cursor: pointer;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
       font-weight: 500;
-      &:hover:not(:disabled) { background: #dc2626; }
+      cursor: pointer;
+      &:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
       &:disabled { opacity: 0.6; cursor: not-allowed; }
     }
 
-    .delete-warning {
-      font-size: 1rem;
-      margin: 0 0 0.5rem;
+    .btn-secondary {
+      background: white;
+      color: #333;
+      border: 1px solid #e0e0e0;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      &:hover { background: #f8f8f8; }
     }
 
-    .delete-info {
-      color: #64748b;
-      font-size: 0.875rem;
-      margin: 0;
+    .alert-error {
+      padding: 0.75rem 1rem;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      color: #dc2626;
+      margin: 1rem 0;
     }
 
-    @media (max-width: 768px) {
-      .page-header { flex-direction: column; gap: 1rem; align-items: flex-start; }
-      .link-item { grid-template-columns: 1fr; }
-      .form-row { grid-template-columns: 1fr; }
-      .product-image-section { flex-direction: column; }
+    /* Links Section */
+    .links-list {
+      margin-bottom: 1.5rem;
     }
-  `
+
+    .link-item {
+      padding: 1rem;
+      border: 1px solid #e0e0e0;
+      border-left: 4px solid #667eea;
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      position: relative;
+    }
+
+    .link-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .best-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.5rem;
+      background: #fef3c7;
+      color: #d97706;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      .material-symbols-outlined { font-size: 0.9rem; }
+    }
+
+    .status-badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      background: #fef2f2;
+      color: #ef4444;
+      &.active { background: #ecfdf5; color: #10b981; }
+    }
+
+    .link-url {
+      font-size: 0.85rem;
+      color: #666;
+      word-break: break-all;
+      margin-bottom: 0.5rem;
+    }
+
+    .link-prices {
+      margin-bottom: 0.25rem;
+      .original {
+        text-decoration: line-through;
+        color: #999;
+        font-size: 0.85rem;
+        margin-right: 0.5rem;
+      }
+      .current { font-weight: 600; color: #10b981; }
+    }
+
+    .link-stats {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .link-actions {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      display: flex;
+      gap: 0.25rem;
+    }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: #f3f4f6;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #666;
+      &:hover { background: #e5e7eb; }
+      &.btn-delete { color: #ef4444; &:hover { background: #fef2f2; } }
+      .material-symbols-outlined { font-size: 1.1rem; }
+    }
+
+    .no-links {
+      text-align: center;
+      color: #999;
+      padding: 2rem;
+    }
+
+    .new-link-section {
+      border-top: 1px solid #e0e0e0;
+      padding-top: 1.5rem;
+      h3 { margin: 0 0 1rem; font-size: 1rem; color: #333; }
+    }
+  `,
 })
 export class ProductDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private fb = inject(FormBuilder);
   private adminApi = inject(AdminApiService);
+  private fb = inject(FormBuilder);
 
-  blogSlug = signal<string>('');
+  slug = signal<string>('');
   productId = signal<string>('');
   product = signal<ProductResponse | null>(null);
   loading = signal(true);
-  stores = signal<StoreResponse[]>([]);
+  saving = signal(false);
+  error = signal<string | null>(null);
 
-  // Product form
-  productForm: FormGroup;
-  savingProduct = signal(false);
-  productError = signal<string | null>(null);
-  productSuccess = signal<string | null>(null);
-  uploadedImageId = signal<string | null>(null);
+  // Image
   imagePreview = signal<string | null>(null);
+  uploadedImageId = signal<string | null>(null);
+  uploadingImage = signal(false);
 
-  // Link modal
-  showLinkModal = signal(false);
+  // Categories
+  categories = signal<CategoryResponse[]>([]);
+  loadingCategories = signal(false);
+  selectedCategoryIds = signal<Set<string>>(new Set());
+
+  // Stores & Links
+  stores = signal<StoreResponse[]>([]);
   editingLink = signal<ProductLinkResponse | null>(null);
-  linkForm: FormGroup;
   savingLink = signal(false);
   linkError = signal<string | null>(null);
 
-  // Delete modal
-  showDeleteModal = signal(false);
-  deleting = signal(false);
+  form: FormGroup = this.fb.group({
+    name: ['', Validators.required],
+    description: [''],
+    imageUrl: [''],
+    brand: [''],
+    rating: [null],
+    reviewCount: [null],
+  });
 
-  constructor() {
-    this.productForm = this.fb.group({
-      name: ['', Validators.required],
-      description: [''],
-      brand: [''],
-      imageUrl: [''],
-      category: [''],
-      rating: [null]
-    });
-
-    this.linkForm = this.fb.group({
-      storeId: ['', Validators.required],
-      affiliateUrl: ['', Validators.required],
-      price: [null],
-      originalPrice: [null],
-      currency: ['BRL'],
-      active: [true],
-      isBestPrice: [false]
-    });
-  }
+  linkForm: FormGroup = this.fb.group({
+    storeId: ['', Validators.required],
+    affiliateUrl: ['', Validators.required],
+    price: [null],
+    originalPrice: [null],
+    currency: ['BRL'],
+    active: [true],
+    isBestPrice: [false],
+  });
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
-      const blogSlug = params.get('slug');
+    this.route.paramMap.subscribe((params) => {
+      const slug = params.get('slug');
       const productId = params.get('productId');
-      if (blogSlug && productId) {
-        this.blogSlug.set(blogSlug);
+      if (slug && productId) {
+        this.slug.set(slug);
         this.productId.set(productId);
         this.loadProduct();
+        this.loadCategories();
         this.loadStores();
       }
     });
@@ -804,183 +744,242 @@ export class ProductDetailComponent implements OnInit {
 
   loadProduct(): void {
     this.loading.set(true);
-    this.adminApi.getProduct(this.blogSlug(), this.productId()).subscribe({
-      next: (product: ProductResponse) => {
+    this.adminApi.getProduct(this.slug(), this.productId()).subscribe({
+      next: (product) => {
         this.product.set(product);
-        this.productForm.patchValue({
+        this.form.patchValue({
           name: product.name,
-          description: product.description || '',
-          brand: product.brand || '',
-          imageUrl: product.imageUrl || '',
-          category: product.category || '',
-          rating: product.rating
+          description: product.description,
+          imageUrl: product.imageUrl,
+          brand: product.brand,
+          rating: product.rating,
+          reviewCount: product.reviewCount,
         });
-        if (product.imageId) {
-          this.uploadedImageId.set(product.imageId);
-          this.imagePreview.set(this.getImageUrl(product.imageId));
-        } else if (product.imageUrl) {
-          this.imagePreview.set(product.imageUrl);
+        // Set selected categories
+        if (product.categories) {
+          this.selectedCategoryIds.set(new Set(product.categories.map((c) => c.id)));
         }
         this.loading.set(false);
       },
       error: () => {
         this.loading.set(false);
-        this.router.navigate(['/admin/blogs', this.blogSlug()]);
-      }
+        this.router.navigate(['/admin/blogs', this.slug()]);
+      },
+    });
+  }
+
+  loadCategories(): void {
+    this.loadingCategories.set(true);
+    this.adminApi.getCategories(this.slug(), { forProducts: true }).subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.loadingCategories.set(false);
+      },
+      error: () => this.loadingCategories.set(false),
     });
   }
 
   loadStores(): void {
     this.adminApi.getStores().subscribe({
-      next: (stores: StoreResponse[]) => this.stores.set(stores),
-      error: () => {}
+      next: (stores) => this.stores.set(stores),
     });
   }
 
-  getImageUrl(imageId: string): string {
-    return `${environment.apiUrl}/api/v1/files/${imageId}/download`;
+  toggleCategory(categoryId: string): void {
+    const ids = new Set(this.selectedCategoryIds());
+    if (ids.has(categoryId)) {
+      ids.delete(categoryId);
+    } else {
+      ids.add(categoryId);
+    }
+    this.selectedCategoryIds.set(ids);
+  }
+
+  getImageUrl(product: ProductResponse): string {
+    if (product.imageId) {
+      return `${environment.apiUrl}/api/v1/files/${product.imageId}/download`;
+    }
+    return product.imageUrl || '';
   }
 
   onImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.adminApi.uploadFile(file).subscribe({
-        next: (response) => {
-          this.uploadedImageId.set(response.fileId);
-          const reader = new FileReader();
-          reader.onload = () => this.imagePreview.set(reader.result as string);
-          reader.readAsDataURL(file);
-        },
-        error: (err: any) => {
-          this.productError.set(err.error?.message || 'Erro ao fazer upload da imagem');
-        }
-      });
-    }
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+
+    const file = input.files[0];
+    this.uploadingImage.set(true);
+
+    // Preview
+    const reader = new FileReader();
+    reader.onload = () => this.imagePreview.set(reader.result as string);
+    reader.readAsDataURL(file);
+
+    // Upload
+    this.adminApi.uploadFile(file).subscribe({
+      next: (response) => {
+        this.uploadedImageId.set(response.fileId);
+        this.uploadingImage.set(false);
+      },
+      error: () => {
+        this.uploadingImage.set(false);
+        this.error.set('Erro ao fazer upload da imagem');
+      },
+    });
   }
 
   removeImage(): void {
-    this.uploadedImageId.set(null);
     this.imagePreview.set(null);
-    this.productForm.patchValue({ imageUrl: '' });
+    this.uploadedImageId.set(null);
+    this.form.patchValue({ imageUrl: '' });
+    
+    // Marca que a imagem deve ser removida
+    this.saving.set(true);
+    const request: UpdateProductRequest = {
+      removeImage: true
+    };
+    
+    this.adminApi.updateProduct(this.slug(), this.productId(), request).subscribe({
+      next: (product) => {
+        this.product.set(product);
+        this.saving.set(false);
+      },
+      error: () => {
+        this.saving.set(false);
+      }
+    });
   }
 
   saveProduct(): void {
-    if (this.productForm.invalid) return;
-    this.savingProduct.set(true);
-    this.productError.set(null);
-    this.productSuccess.set(null);
+    if (this.form.invalid) return;
 
-    const formValue = this.productForm.value;
+    this.saving.set(true);
+    this.error.set(null);
+
+    const formValue = this.form.value;
+    const categoryIds = Array.from(this.selectedCategoryIds());
+
     const request: UpdateProductRequest = {
       name: formValue.name,
       description: formValue.description || undefined,
-      imageUrl: this.uploadedImageId() ? undefined : (formValue.imageUrl || undefined),
+      imageUrl: this.uploadedImageId() ? undefined : formValue.imageUrl || undefined,
       imageId: this.uploadedImageId() || undefined,
       brand: formValue.brand || undefined,
-      category: formValue.category || undefined,
-      rating: formValue.rating || undefined
+      categoryIds: categoryIds,
+      rating: formValue.rating || undefined,
+      reviewCount: formValue.reviewCount || undefined,
     };
 
-    this.adminApi.updateProduct(this.blogSlug(), this.productId(), request).subscribe({
-      next: (product: ProductResponse) => {
+    this.adminApi.updateProduct(this.slug(), this.productId(), request).subscribe({
+      next: (product) => {
         this.product.set(product);
-        this.savingProduct.set(false);
-        this.productSuccess.set('Produto atualizado com sucesso!');
-        setTimeout(() => this.productSuccess.set(null), 3000);
+        this.saving.set(false);
+        this.uploadedImageId.set(null);
+        this.imagePreview.set(null);
       },
-      error: (err: any) => {
-        this.savingProduct.set(false);
-        this.productError.set(err.error?.message || 'Erro ao atualizar produto');
-      }
+      error: (err) => {
+        this.saving.set(false);
+        this.error.set(err.error?.message || 'Erro ao salvar produto');
+      },
     });
   }
 
   toggleActive(): void {
     const product = this.product();
     if (!product) return;
-    
-    this.adminApi.updateProduct(this.blogSlug(), this.productId(), { active: !product.active }).subscribe({
-      next: (updated: ProductResponse) => this.product.set(updated),
-      error: (err: any) => alert(err.error?.message || 'Erro ao atualizar')
-    });
-  }
 
-  deleteProduct(): void {
-    this.showDeleteModal.set(true);
+    this.adminApi.updateProduct(this.slug(), product.id, { active: !product.active }).subscribe({
+      next: (updated) => this.product.set(updated),
+    });
   }
 
   confirmDelete(): void {
-    this.deleting.set(true);
-    this.adminApi.deleteProduct(this.blogSlug(), this.productId()).subscribe({
-      next: () => {
-        this.deleting.set(false);
-        this.router.navigate(['/admin/blogs', this.blogSlug()]);
-      },
-      error: (err: any) => {
-        this.deleting.set(false);
-        alert(err.error?.message || 'Erro ao excluir produto');
-      }
+    if (confirm(`Tem certeza que deseja excluir "${this.product()?.name}"?`)) {
+      this.adminApi.deleteProduct(this.slug(), this.productId()).subscribe({
+        next: () => this.router.navigate(['/admin/blogs', this.slug()]),
+      });
+    }
+  }
+
+  // Links
+  editLink(link: ProductLinkResponse): void {
+    this.editingLink.set(link);
+    this.linkForm.patchValue({
+      storeId: link.store.id,
+      affiliateUrl: link.affiliateUrl,
+      price: link.price,
+      originalPrice: link.originalPrice,
+      currency: link.currency || 'BRL',
+      active: link.active,
+      isBestPrice: link.isBestPrice,
     });
   }
 
-  // Link methods
-  openLinkModal(link?: ProductLinkResponse): void {
-    this.editingLink.set(link || null);
-    this.linkError.set(null);
-    if (link) {
-      this.linkForm.patchValue({
-        storeId: link.store.id,
-        affiliateUrl: link.affiliateUrl,
-        price: link.price,
-        originalPrice: link.originalPrice,
-        currency: link.currency || 'BRL',
-        active: link.active,
-        isBestPrice: link.isBestPrice
-      });
-    } else {
-      this.linkForm.reset({ currency: 'BRL', active: true, isBestPrice: false });
-    }
-    this.showLinkModal.set(true);
-  }
-
-  closeLinkModal(): void {
-    this.showLinkModal.set(false);
+  cancelEditLink(): void {
     this.editingLink.set(null);
-  }
-
-  editLink(link: ProductLinkResponse): void {
-    this.openLinkModal(link);
+    this.linkForm.reset({ currency: 'BRL', active: true, isBestPrice: false });
   }
 
   saveLink(): void {
     if (this.linkForm.invalid) return;
+
     this.savingLink.set(true);
     this.linkError.set(null);
 
-    const data = this.linkForm.value;
+    const formValue = this.linkForm.value;
     const editing = this.editingLink();
-    const obs = editing
-      ? this.adminApi.updateProductLink(this.blogSlug(), this.productId(), editing.id, data)
-      : this.adminApi.addProductLink(this.blogSlug(), this.productId(), data);
 
-    obs.subscribe({
-      next: () => {
-        this.savingLink.set(false);
-        this.closeLinkModal();
-        this.loadProduct();
-      },
-      error: (err: any) => {
-        this.savingLink.set(false);
-        this.linkError.set(err.error?.message || 'Erro ao salvar link');
-      }
-    });
+    if (editing) {
+      const request: UpdateProductLinkRequest = {
+        storeId: formValue.storeId,
+        affiliateUrl: formValue.affiliateUrl,
+        price: formValue.price || undefined,
+        originalPrice: formValue.originalPrice || undefined,
+        currency: formValue.currency,
+        active: formValue.active,
+        isBestPrice: formValue.isBestPrice,
+      };
+
+      this.adminApi.updateProductLink(this.slug(), this.productId(), editing.id, request).subscribe({
+        next: () => {
+          this.savingLink.set(false);
+          this.cancelEditLink();
+          this.loadProduct();
+        },
+        error: (err) => {
+          this.savingLink.set(false);
+          this.linkError.set(err.error?.message || 'Erro ao atualizar link');
+        },
+      });
+    } else {
+      const request: CreateProductLinkRequest = {
+        storeId: formValue.storeId,
+        affiliateUrl: formValue.affiliateUrl,
+        price: formValue.price || undefined,
+        originalPrice: formValue.originalPrice || undefined,
+        currency: formValue.currency,
+        active: formValue.active,
+        isBestPrice: formValue.isBestPrice,
+      };
+
+      this.adminApi.addProductLink(this.slug(), this.productId(), request).subscribe({
+        next: () => {
+          this.savingLink.set(false);
+          this.linkForm.reset({ currency: 'BRL', active: true, isBestPrice: false });
+          this.loadProduct();
+        },
+        error: (err: any) => {
+          this.savingLink.set(false);
+          this.linkError.set(err.error?.message || 'Erro ao criar link');
+        },
+      });
+    }
   }
 
   deleteLink(link: ProductLinkResponse): void {
-    if (!confirm('Excluir este link?')) return;
-    this.adminApi.removeProductLink(this.blogSlug(), this.productId(), link.id).subscribe({
-      next: () => this.loadProduct(),
-      error: (err: any) => alert(err.error?.message || 'Erro ao excluir')
-    });
+    if (confirm('Tem certeza que deseja excluir este link?')) {
+      this.adminApi.removeProductLink(this.slug(), this.productId(), link.id).subscribe({
+        next: () => this.loadProduct(),
+      });
+    }
   }
 }

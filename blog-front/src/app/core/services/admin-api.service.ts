@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import {
   BlogResponse,
   CreateBlogRequest,
@@ -26,6 +27,9 @@ import {
   BlogStatsResponse,
   DashboardStatsResponse,
   ContactMessageResponse,
+  CategoryResponse,
+  CreateCategoryRequest,
+  UpdateCategoryRequest,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -296,5 +300,40 @@ export class AdminApiService {
     return this.http.get<{ count: number }>(
       `${this.baseUrl}/blogs/${blogSlug}/contact-messages/count/pending`
     );
+  }
+
+  // ============ CATEGORIES ============
+  getCategories(blogSlug: string, filters?: { forPosts?: boolean; forProducts?: boolean }): Observable<CategoryResponse[]> {
+    let url = `${this.baseUrl}/blogs/${blogSlug}/categories`;
+    const params: string[] = [];
+    if (filters?.forPosts) {
+      params.push('forPosts=true');
+    }
+    if (filters?.forProducts) {
+      params.push('forProducts=true');
+    }
+    if (params.length > 0) {
+      url += `?${params.join('&')}`;
+    }
+    return this.http.get<PageResponse<CategoryResponse>>(url)
+      .pipe(
+        map(response => response.content)
+      );
+  }
+
+  getCategory(blogSlug: string, categoryId: string): Observable<CategoryResponse> {
+    return this.http.get<CategoryResponse>(`${this.baseUrl}/blogs/${blogSlug}/categories/${categoryId}`);
+  }
+
+  createCategory(blogSlug: string, request: CreateCategoryRequest): Observable<CategoryResponse> {
+    return this.http.post<CategoryResponse>(`${this.baseUrl}/blogs/${blogSlug}/categories`, request);
+  }
+
+  updateCategory(blogSlug: string, categoryId: string, request: UpdateCategoryRequest): Observable<CategoryResponse> {
+    return this.http.put<CategoryResponse>(`${this.baseUrl}/blogs/${blogSlug}/categories/${categoryId}`, request);
+  }
+
+  deleteCategory(blogSlug: string, categoryId: string): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/blogs/${blogSlug}/categories/${categoryId}`);
   }
 }

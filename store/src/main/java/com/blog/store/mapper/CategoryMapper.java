@@ -18,6 +18,8 @@ public class CategoryMapper {
                 .displayOrder(request.getDisplayOrder() != null ? request.getDisplayOrder() : 0)
                 .active(request.getActive() == null || request.getActive())
                 .featured(request.getFeatured() != null && request.getFeatured())
+                .forPosts(request.getForPosts() != null ? request.getForPosts() : true)
+                .forProducts(request.getForProducts() != null ? request.getForProducts() : false)
                 .build();
     }
 
@@ -34,6 +36,8 @@ public class CategoryMapper {
                 .displayOrder(category.getDisplayOrder())
                 .active(category.getActive())
                 .featured(category.getFeatured())
+                .forPosts(category.getForPosts())
+                .forProducts(category.getForProducts())
                 .postCount((long) category.getPosts().size())
                 .createdAt(category.getCreatedAt())
                 .updatedAt(category.getUpdatedAt())
@@ -53,6 +57,8 @@ public class CategoryMapper {
                 .displayOrder(category.getDisplayOrder())
                 .active(category.getActive())
                 .featured(category.getFeatured())
+                .forPosts(category.getForPosts())
+                .forProducts(category.getForProducts())
                 .postCount(postCount)
                 .createdAt(category.getCreatedAt())
                 .updatedAt(category.getUpdatedAt())

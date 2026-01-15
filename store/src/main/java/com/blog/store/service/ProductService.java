@@ -20,6 +20,7 @@ import com.blog.store.exception.ResourceAlreadyExistsException;
 import com.blog.store.exception.ResourceNotFoundException;
 import com.blog.store.mapper.ProductMapper;
 import com.blog.store.mapper.StoreMapper;
+import com.blog.store.repository.CategoryRepository;
 import com.blog.store.repository.PostProductRepository;
 import com.blog.store.repository.PostRepository;
 import com.blog.store.repository.ProductLinkRepository;
@@ -35,7 +36,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -50,6 +53,7 @@ public class ProductService {
     private final PublicFileRepository publicFileRepository;
     private final ProductLinkRepository productLinkRepository;
     private final StoreRepository storeRepository;
+    private final CategoryRepository categoryRepository;
     private final BlogService blogService;
     private final ProductMapper productMapper;
     private final StoreMapper storeMapper;
@@ -67,6 +71,12 @@ public class ProductService {
             PublicFile image = publicFileRepository.findById(request.getImageId())
                     .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getImageId()));
             product.setImage(image);
+        }
+
+        // Set categories if provided
+        if (request.getCategoryIds() != null && !request.getCategoryIds().isEmpty()) {
+            Set<com.blog.store.domain.entity.Category> categories = categoryRepository.findByBlogIdAndIdIn(blog.getId(), request.getCategoryIds());
+            product.setCategories(categories);
         }
 
         Product savedProduct = productRepository.save(product);
@@ -134,19 +144,22 @@ public class ProductService {
         if (request.getDescription() != null) {
             product.setDescription(request.getDescription());
         }
-        if (request.getImageUrl() != null) {
-            product.setImageUrl(request.getImageUrl());
-        }
-        if (request.getImageId() != null) {
-            PublicFile image = publicFileRepository.findById(request.getImageId())
-                    .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getImageId()));
-            product.setImage(image);
+        // Verifica se deve remover a imagem
+        if (Boolean.TRUE.equals(request.getRemoveImage())) {
+            product.setImage(null);
+            product.setImageUrl(null);
+        } else {
+            if (request.getImageUrl() != null) {
+                product.setImageUrl(request.getImageUrl());
+            }
+            if (request.getImageId() != null) {
+                PublicFile image = publicFileRepository.findById(request.getImageId())
+                        .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getImageId()));
+                product.setImage(image);
+            }
         }
         if (request.getBrand() != null) {
             product.setBrand(request.getBrand());
-        }
-        if (request.getCategory() != null) {
-            product.setCategory(request.getCategory());
         }
         if (request.getRating() != null) {
             product.setRating(request.getRating());
@@ -159,6 +172,14 @@ public class ProductService {
         }
         if (request.getActive() != null) {
             product.setActive(request.getActive());
+        }
+        if (request.getCategoryIds() != null) {
+            if (request.getCategoryIds().isEmpty()) {
+                product.setCategories(new HashSet<>());
+            } else {
+                Set<com.blog.store.domain.entity.Category> categories = categoryRepository.findByBlogIdAndIdIn(blog.getId(), request.getCategoryIds());
+                product.setCategories(categories);
+            }
         }
 
         Product updatedProduct = productRepository.save(product);

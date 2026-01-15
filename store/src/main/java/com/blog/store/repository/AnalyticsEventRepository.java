@@ -29,4 +29,14 @@ public interface AnalyticsEventRepository extends JpaRepository<AnalyticsEvent, 
 
     @Query("SELECT COUNT(DISTINCT a.ipHash) FROM AnalyticsEvent a WHERE a.postId = :postId AND a.eventType = 'pageview'")
     long countUniqueVisitorsByPostId(@Param("postId") UUID postId);
+
+    @Query("SELECT COUNT(a) FROM AnalyticsEvent a " +
+           "WHERE a.postId = :postId AND a.ipHash = :ipHash AND a.eventType = 'pageview' " +
+           "AND a.createdAt BETWEEN :start AND :end")
+    long countByPostIdAndIpHashAndDateRange(
+        @Param("postId") UUID postId,
+        @Param("ipHash") String ipHash,
+        @Param("start") Instant start,
+        @Param("end") Instant end
+    );
 }

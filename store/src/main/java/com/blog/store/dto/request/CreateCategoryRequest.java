@@ -38,4 +38,10 @@ public class CreateCategoryRequest {
     private Boolean active;
 
     private Boolean featured;
+
+    @Builder.Default
+    private Boolean forPosts = true;
+
+    @Builder.Default
+    private Boolean forProducts = false;
 }

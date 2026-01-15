@@ -22,7 +22,6 @@ public class PostProductResponse {
     private String imageUrl;
     private UUID imageId;
     private String brand;
-    private String category;
     private Double rating;
     private Integer reviewCount;
     private Integer position;

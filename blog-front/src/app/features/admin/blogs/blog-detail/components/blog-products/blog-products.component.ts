@@ -23,7 +23,9 @@ interface Pagination {
           <h3>Produtos</h3>
           <p>Gerencie os produtos de afiliado deste blog</p>
         </div>
-        <button class="btn-add" (click)="add.emit()">+ Novo Produto</button>
+        <div class="header-actions">
+          <button class="btn-add" (click)="add.emit()">+ Novo Produto</button>
+        </div>
       </div>
       @if (loading()) {
         <div class="loading-small">

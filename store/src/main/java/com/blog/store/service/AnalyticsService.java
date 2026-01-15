@@ -39,8 +39,9 @@ public class AnalyticsService {
     private static final int BATCH_SIZE = 100;
 
     /**
-     * Collects an analytics event and buffers it in Redis.
+     * Collects an analytics event and saves it directly to the database.
      */
+    @Transactional
     public void collectEvent(AnalyticsEventRequest request, String userAgent, String clientIp) {
         Blog blog = blogRepository.findBySlug(request.getBlogSlug()).orElse(null);
         if (blog == null) {
@@ -69,102 +70,91 @@ public class AnalyticsService {
                 .scrollPercentage(request.getScrollPercentage())
                 .build();
 
-        // Push to Redis buffer
-        redisTemplate.opsForList().rightPush(ANALYTICS_BUFFER_KEY, event);
-        log.debug("Buffered analytics event for blog: {}", request.getBlogSlug());
+        // Save directly to database
+        analyticsEventRepository.save(event);
+        
+        // Update metrics if it's a pageview
+        if ("pageview".equals(event.getEventType())) {
+            updatePostMetricsForEvent(event);
+        }
+        
+        log.debug("Saved analytics event for blog: {}", request.getBlogSlug());
     }
 
     /**
-     * Scheduled worker that flushes buffered analytics events to the database.
-     * Runs every 10 seconds or when buffer reaches BATCH_SIZE.
-     */
-    @Scheduled(fixedRate = 10000)
-    @Transactional
-    public void flushAnalyticsBuffer() {
-        Long bufferSize = redisTemplate.opsForList().size(ANALYTICS_BUFFER_KEY);
-        if (bufferSize == null || bufferSize == 0) {
-            return;
-        }
-
-        int batchCount = Math.min(bufferSize.intValue(), BATCH_SIZE);
-        List<AnalyticsEvent> events = new ArrayList<>();
-
-        for (int i = 0; i < batchCount; i++) {
-            Object eventObj = redisTemplate.opsForList().leftPop(ANALYTICS_BUFFER_KEY);
-            if (eventObj instanceof AnalyticsEvent event) {
-                events.add(event);
-            }
-        }
-
-        if (!events.isEmpty()) {
-            analyticsEventRepository.saveAll(events);
-            log.info("Flushed {} analytics events to database", events.size());
-
-            // Update post metrics
-            updatePostMetrics(events);
-        }
-    }
-
-    /**
-     * Updates aggregated post metrics based on new events.
+     * Updates post metrics for a single event (real-time update)
      */
     @Transactional
-    protected void updatePostMetrics(List<AnalyticsEvent> events) {
-        Map<UUID, List<AnalyticsEvent>> eventsByPost = new HashMap<>();
+    protected void updatePostMetricsForEvent(AnalyticsEvent event) {
+        if (event.getPostId() == null) return;
 
-        for (AnalyticsEvent event : events) {
-            if (event.getPostId() != null && "pageview".equals(event.getEventType())) {
-                eventsByPost.computeIfAbsent(event.getPostId(), k -> new ArrayList<>()).add(event);
-            }
+        // Check if this IP was already counted today BEFORE the current event was saved
+        boolean isNewUniqueVisitor = false;
+        if (event.getIpHash() != null) {
+            LocalDate today = LocalDate.now(ZoneOffset.UTC);
+            Instant startOfDay = today.atStartOfDay(ZoneOffset.UTC).toInstant();
+            Instant endOfDay = today.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+            
+            long eventsFromThisIpToday = analyticsEventRepository.countByPostIdAndIpHashAndDateRange(
+                event.getPostId(),
+                event.getIpHash(),
+                startOfDay,
+                endOfDay
+            );
+            
+            // If count is 1, this is the first event from this IP today (the one we just saved)
+            isNewUniqueVisitor = (eventsFromThisIpToday == 1);
+        }
+
+        // Update Post.viewCount
+        Post post = postRepository.findById(event.getPostId()).orElse(null);
+        if (post != null) {
+            post.setViewCount(post.getViewCount() + 1);
+            postRepository.save(post);
         }
 
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        
+        PostMetrics metrics = postMetricsRepository.findByPostIdAndMetricDate(event.getPostId(), today)
+                .orElse(PostMetrics.builder()
+                        .blogId(event.getBlogId())
+                        .postId(event.getPostId())
+                        .metricDate(today)
+                        .pageViews(0L)
+                        .uniqueVisitors(0L)
+                        .avgTimeOnPage(0.0)
+                        .avgScrollPercentage(0.0)
+                        .build());
 
-        for (Map.Entry<UUID, List<AnalyticsEvent>> entry : eventsByPost.entrySet()) {
-            UUID postId = entry.getKey();
-            List<AnalyticsEvent> postEvents = entry.getValue();
+        metrics.setPageViews(metrics.getPageViews() + 1);
 
-            if (postEvents.isEmpty()) continue;
-
-            UUID blogId = postEvents.get(0).getBlogId();
-            
-            PostMetrics metrics = postMetricsRepository.findByPostIdAndMetricDate(postId, today)
-                    .orElse(PostMetrics.builder()
-                            .blogId(blogId)
-                            .postId(postId)
-                            .metricDate(today)
-                            .build());
-
-            metrics.setPageViews(metrics.getPageViews() + postEvents.size());
-
-            // Calculate unique visitors (by IP hash)
-            Set<String> uniqueIps = new HashSet<>();
-            for (AnalyticsEvent event : postEvents) {
-                if (event.getIpHash() != null) {
-                    uniqueIps.add(event.getIpHash());
-                }
-            }
-            metrics.setUniqueVisitors(metrics.getUniqueVisitors() + uniqueIps.size());
-
-            // Calculate average time on page
-            double avgTime = postEvents.stream()
-                    .filter(e -> e.getTimeOnPage() != null)
-                    .mapToInt(AnalyticsEvent::getTimeOnPage)
-                    .average()
-                    .orElse(0.0);
-            metrics.setAvgTimeOnPage(avgTime);
-
-            // Calculate average scroll percentage
-            double avgScroll = postEvents.stream()
-                    .filter(e -> e.getScrollPercentage() != null)
-                    .mapToInt(AnalyticsEvent::getScrollPercentage)
-                    .average()
-                    .orElse(0.0);
-            metrics.setAvgScrollPercentage(avgScroll);
-
-            postMetricsRepository.save(metrics);
+        // Update unique visitors count - only if this is the first visit from this IP today
+        if (isNewUniqueVisitor) {
+            metrics.setUniqueVisitors(metrics.getUniqueVisitors() + 1);
         }
+
+        // Update time on page if available
+        if (event.getTimeOnPage() != null && event.getTimeOnPage() > 0) {
+            long currentViews = metrics.getPageViews();
+            double currentAvg = metrics.getAvgTimeOnPage();
+            double newAvg = ((currentAvg * (currentViews - 1)) + event.getTimeOnPage()) / currentViews;
+            metrics.setAvgTimeOnPage(newAvg);
+        }
+
+        // Update scroll percentage if available
+        if (event.getScrollPercentage() != null && event.getScrollPercentage() > 0) {
+            long currentViews = metrics.getPageViews();
+            double currentAvg = metrics.getAvgScrollPercentage();
+            double newAvg = ((currentAvg * (currentViews - 1)) + event.getScrollPercentage()) / currentViews;
+            metrics.setAvgScrollPercentage(newAvg);
+        }
+
+        postMetricsRepository.save(metrics);
     }
+
+    /**
+     * Scheduled worker removed - metrics are now updated in real-time
+     */
 
     /**
      * Get metrics for a specific post within a date range.

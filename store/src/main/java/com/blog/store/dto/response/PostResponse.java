@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,6 +29,17 @@ public class PostResponse {
     private String authorName;
     private UUID featuredImageId;
     private Long viewCount;
+    private List<CategorySummary> categories;
     private Instant createdAt;
     private Instant updatedAt;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CategorySummary {
+        private String id;
+        private String name;
+        private String slug;
+    }
 }

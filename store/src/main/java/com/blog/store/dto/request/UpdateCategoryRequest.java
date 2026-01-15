@@ -36,4 +36,8 @@ public class UpdateCategoryRequest {
     private Boolean active;
 
     private Boolean featured;
+
+    private Boolean forPosts;
+
+    private Boolean forProducts;
 }

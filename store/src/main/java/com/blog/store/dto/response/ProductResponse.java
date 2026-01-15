@@ -23,12 +23,22 @@ public class ProductResponse {
     private String imageUrl;
     private UUID imageId;
     private String brand;
-    private String category;
     private Double rating;
     private Integer reviewCount;
     private Map<String, Object> attributes;
     private Boolean active;
     private List<ProductLinkResponse> links;
+    private List<CategorySummary> categories;
     private Instant createdAt;
     private Instant updatedAt;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CategorySummary {
+        private UUID id;
+        private String name;
+        private String slug;
+    }
 }

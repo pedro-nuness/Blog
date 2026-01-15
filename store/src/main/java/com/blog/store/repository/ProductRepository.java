@@ -29,10 +29,10 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     @Query("SELECT p FROM Product p WHERE p.blog.slug = :blogSlug")
     Page<Product> findByBlogSlug(@Param("blogSlug") String blogSlug, Pageable pageable);
 
-    @Query("SELECT p FROM Product p WHERE p.blog.id = :blogId AND (LOWER(p.name) LIKE :search OR LOWER(p.brand) LIKE :search OR LOWER(p.category) LIKE :search)")
+    @Query("SELECT p FROM Product p WHERE p.blog.id = :blogId AND (LOWER(p.name) LIKE :search OR LOWER(p.brand) LIKE :search)")
     Page<Product> searchByBlogId(@Param("blogId") UUID blogId, @Param("search") String search, Pageable pageable);
 
-    @Query("SELECT p FROM Product p WHERE p.blog.id = :blogId AND p.active = true AND (LOWER(p.name) LIKE :search OR LOWER(p.brand) LIKE :search OR LOWER(p.category) LIKE :search)")
+    @Query("SELECT p FROM Product p WHERE p.blog.id = :blogId AND p.active = true AND (LOWER(p.name) LIKE :search OR LOWER(p.brand) LIKE :search)")
     Page<Product> searchByBlogIdAndActiveTrue(@Param("blogId") UUID blogId, @Param("search") String search, Pageable pageable);
 
     long countByBlogId(UUID blogId);

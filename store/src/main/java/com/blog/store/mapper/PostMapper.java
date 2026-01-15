@@ -37,6 +37,15 @@ public class PostMapper {
                 .authorName(post.getAuthor() != null ? post.getAuthor().getFullName() : null)
                 .featuredImageId(post.getFeaturedImage() != null ? post.getFeaturedImage().getFileId() : null)
                 .viewCount(post.getViewCount())
+                .categories(post.getCategories() != null ? 
+                    post.getCategories().stream()
+                        .map(cat -> PostResponse.CategorySummary.builder()
+                            .id(cat.getId().toString())
+                            .name(cat.getName())
+                            .slug(cat.getSlug())
+                            .build())
+                        .collect(Collectors.toList()) 
+                    : null)
                 .createdAt(post.getCreatedAt())
                 .updatedAt(post.getUpdatedAt())
                 .build();

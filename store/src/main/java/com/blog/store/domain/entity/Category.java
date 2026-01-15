@@ -12,7 +12,9 @@ import java.util.UUID;
 @Table(name = "categories", indexes = {
     @Index(name = "idx_category_blog_slug", columnList = "blog_id, slug", unique = true),
     @Index(name = "idx_category_active", columnList = "active"),
-    @Index(name = "idx_category_display_order", columnList = "display_order")
+    @Index(name = "idx_category_display_order", columnList = "display_order"),
+    @Index(name = "idx_category_for_posts", columnList = "for_posts"),
+    @Index(name = "idx_category_for_products", columnList = "for_products")
 })
 @Getter
 @Setter
@@ -28,6 +30,14 @@ public class Category {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "blog_id", nullable = false)
     private Blog blog;
+
+    @Column(name = "for_posts", nullable = false)
+    @Builder.Default
+    private Boolean forPosts = true;
+
+    @Column(name = "for_products", nullable = false)
+    @Builder.Default
+    private Boolean forProducts = false;
 
     @Column(nullable = false, length = 100)
     private String name;

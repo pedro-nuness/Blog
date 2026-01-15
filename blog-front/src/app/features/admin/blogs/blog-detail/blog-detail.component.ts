@@ -12,7 +12,10 @@ import {
   CreatePostRequest,
   VariableRequest,
   BlogStatsResponse,
-  ContactMessageResponse
+  ContactMessageResponse,
+  CategoryResponse,
+  CreateCategoryRequest,
+  UpdateCategoryRequest
 } from '../../../../core/models';
 import {
   BlogSettingsComponent,
@@ -21,14 +24,16 @@ import {
   BlogPostsComponent,
   BlogStatsComponent,
   BlogContactsComponent,
+  BlogCategoriesComponent,
   VariableModalComponent,
   ProductModalComponent,
   PostModalComponent,
   ContactDetailModalComponent,
-  DeleteBlogModalComponent
+  DeleteBlogModalComponent,
+  CategoryModalComponent
 } from './components';
 
-type Tab = 'overview' | 'settings' | 'variables' | 'products' | 'posts' | 'contacts';
+type Tab = 'overview' | 'settings' | 'variables' | 'products' | 'posts' | 'contacts' | 'categories';
 
 interface Pagination {
   totalPages: number;
@@ -50,11 +55,13 @@ interface Pagination {
     BlogPostsComponent,
     BlogStatsComponent,
     BlogContactsComponent,
+    BlogCategoriesComponent,
     VariableModalComponent,
     ProductModalComponent,
     PostModalComponent,
     ContactDetailModalComponent,
-    DeleteBlogModalComponent
+    DeleteBlogModalComponent,
+    CategoryModalComponent
   ],
   templateUrl: './blog-detail.component.html',
   styleUrl: './blog-detail.component.scss',
@@ -128,6 +135,17 @@ export class BlogDetailComponent implements OnInit {
   selectedContact = signal<ContactMessageResponse | null>(null);
   savingContact = signal(false);
 
+  // Categories
+  categories = signal<CategoryResponse[]>([]);
+  loadingCategories = signal(false);
+  showCategoryModal = signal(false);
+  editingCategory = signal<CategoryResponse | null>(null);
+  categoryForm: FormGroup;
+  savingCategory = signal(false);
+  categoryError = signal<string | null>(null);
+  categoryImageId = signal<string | null>(null);
+  categoryImagePreview = signal<string | null>(null);
+
   // Delete
   showDeleteModal = signal(false);
   deleting = signal(false);
@@ -150,7 +168,6 @@ export class BlogDetailComponent implements OnInit {
       description: [''],
       brand: [''],
       imageUrl: [''],
-      category: [''],
       rating: [null]
     });
 
@@ -159,6 +176,19 @@ export class BlogDetailComponent implements OnInit {
       slug: ['', Validators.required],
       excerpt: [''],
       content: ['', Validators.required]
+    });
+
+    this.categoryForm = this.fb.group({
+      name: ['', Validators.required],
+      slug: [''],
+      description: [''],
+      icon: [''],
+      color: ['#667eea'],
+      displayOrder: [0],
+      active: [true],
+      featured: [false],
+      forPosts: [true],
+      forProducts: [false]
     });
   }
 
@@ -173,6 +203,7 @@ export class BlogDetailComponent implements OnInit {
         this.loadPosts();
         this.loadContacts();
         this.loadPendingContactsCount();
+        this.loadCategories();
       }
     });
   }
@@ -406,7 +437,6 @@ export class BlogDetailComponent implements OnInit {
       imageUrl: this.uploadedImageId() ? undefined : (formValue.imageUrl || undefined),
       imageId: this.uploadedImageId() || undefined,
       brand: formValue.brand || undefined,
-      category: formValue.category || undefined,
       rating: formValue.rating || undefined
     };
 
@@ -547,6 +577,177 @@ export class BlogDetailComponent implements OnInit {
         this.loadPendingContactsCount();
       },
       error: (err: any) => alert(err.error?.message || 'Erro ao excluir')
+    });
+  }
+
+  // ===== Categories =====
+  loadCategories(): void {
+    this.loadingCategories.set(true);
+    this.adminApi.getCategories(this.slug()).subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.loadingCategories.set(false);
+      },
+      error: () => {
+        this.loadingCategories.set(false);
+      }
+    });
+  }
+
+  openCategoryModal(category?: CategoryResponse): void {
+    this.categoryError.set(null);
+    this.categoryImageId.set(null);
+    this.categoryImagePreview.set(null);
+
+    if (category) {
+      this.editingCategory.set(category);
+      this.categoryForm.patchValue({
+        name: category.name,
+        slug: category.slug,
+        description: category.description || '',
+        icon: category.icon || '',
+        color: category.color || '#667eea',
+        displayOrder: category.displayOrder,
+        active: category.active,
+        featured: category.featured,
+        forPosts: category.forPosts,
+        forProducts: category.forProducts
+      });
+      if (category.imageId) {
+        this.categoryImageId.set(category.imageId);
+        this.categoryImagePreview.set(category.imageUrl);
+      }
+    } else {
+      this.editingCategory.set(null);
+      this.categoryForm.reset({
+        name: '',
+        slug: '',
+        description: '',
+        icon: '',
+        color: '#667eea',
+        displayOrder: 0,
+        active: true,
+        featured: false,
+        forPosts: true,
+        forProducts: false
+      });
+    }
+
+    this.showCategoryModal.set(true);
+  }
+
+  closeCategoryModal(): void {
+    this.showCategoryModal.set(false);
+    this.editingCategory.set(null);
+    this.categoryError.set(null);
+    this.categoryImageId.set(null);
+    this.categoryImagePreview.set(null);
+  }
+
+  onCategoryImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      
+      // Preview local
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        this.categoryImagePreview.set(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+
+      // Upload
+      this.adminApi.uploadFile(file).subscribe({
+        next: (response) => {
+          this.categoryImageId.set(response.fileId);
+        },
+        error: (err) => {
+          this.categoryError.set('Erro ao fazer upload da imagem');
+          this.categoryImagePreview.set(null);
+        }
+      });
+    }
+  }
+
+  removeCategoryImage(): void {
+    this.categoryImageId.set(null);
+    this.categoryImagePreview.set(null);
+  }
+
+  saveCategory(): void {
+    if (this.categoryForm.invalid) return;
+
+    this.savingCategory.set(true);
+    this.categoryError.set(null);
+
+    const formValue = this.categoryForm.value;
+    const editing = this.editingCategory();
+
+    if (editing) {
+      const request: UpdateCategoryRequest = {
+        name: formValue.name,
+        slug: formValue.slug || undefined,
+        description: formValue.description || undefined,
+        icon: formValue.icon || undefined,
+        color: formValue.color || undefined,
+        displayOrder: formValue.displayOrder,
+        active: formValue.active,
+        featured: formValue.featured,
+        forPosts: formValue.forPosts,
+        forProducts: formValue.forProducts,
+        imageId: this.categoryImageId() || undefined
+      };
+
+      this.adminApi.updateCategory(this.slug(), editing.id, request).subscribe({
+        next: () => {
+          this.savingCategory.set(false);
+          this.closeCategoryModal();
+          this.loadCategories();
+        },
+        error: (err) => {
+          this.savingCategory.set(false);
+          this.categoryError.set(err.error?.message || 'Erro ao atualizar categoria');
+        }
+      });
+    } else {
+      const request: CreateCategoryRequest = {
+        name: formValue.name,
+        slug: formValue.slug || undefined,
+        description: formValue.description || undefined,
+        icon: formValue.icon || undefined,
+        color: formValue.color || undefined,
+        displayOrder: formValue.displayOrder,
+        active: formValue.active,
+        featured: formValue.featured,
+        forPosts: formValue.forPosts,
+        forProducts: formValue.forProducts,
+        imageId: this.categoryImageId() || undefined
+      };
+
+      this.adminApi.createCategory(this.slug(), request).subscribe({
+        next: () => {
+          this.savingCategory.set(false);
+          this.closeCategoryModal();
+          this.loadCategories();
+        },
+        error: (err) => {
+          this.savingCategory.set(false);
+          this.categoryError.set(err.error?.message || 'Erro ao criar categoria');
+        }
+      });
+    }
+  }
+
+  deleteCategory(category: CategoryResponse): void {
+    if (!confirm(`Excluir a categoria "${category.name}"?`)) return;
+    
+    this.adminApi.deleteCategory(this.slug(), category.id).subscribe({
+      next: () => {
+        this.loadCategories();
+      },
+      error: (err) => {
+        alert(err.error?.message || 'Erro ao excluir categoria');
+      }
     });
   }
 }

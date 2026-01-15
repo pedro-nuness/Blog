@@ -76,13 +76,6 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'products',
-        loadComponent: () =>
-          import('./features/admin/products/product-list/product-list.component').then(
-            (m) => m.ProductListComponent
-          ),
-      },
-      {
         path: 'files',
         loadComponent: () =>
           import('./features/admin/files/file-manager.component').then(

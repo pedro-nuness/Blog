@@ -22,7 +22,9 @@ interface Pagination {
           <h3>Posts</h3>
           <p>Gerencie os posts deste blog</p>
         </div>
-        <button class="btn-add" (click)="add.emit()">+ Novo Post</button>
+        <div class="header-actions">
+          <button class="btn-add" (click)="add.emit()">+ Novo Post</button>
+        </div>
       </div>
       @if (loading()) {
         <div class="loading-small">

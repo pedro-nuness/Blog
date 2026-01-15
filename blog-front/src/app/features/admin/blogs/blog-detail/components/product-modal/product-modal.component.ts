@@ -48,10 +48,6 @@ import { FormGroup, ReactiveFormsModule } from '@angular/forms';
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="prodCategory">Categoria</label>
-              <input type="text" id="prodCategory" formControlName="category" />
-            </div>
-            <div class="form-group">
               <label for="prodRating">Avaliação</label>
               <input type="number" id="prodRating" formControlName="rating" step="0.1" min="0" max="5" />
             </div>

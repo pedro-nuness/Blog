@@ -25,6 +25,8 @@ public class CategoryResponse {
     private Integer displayOrder;
     private Boolean active;
     private Boolean featured;
+    private Boolean forPosts;
+    private Boolean forProducts;
     private Long postCount;
     private Instant createdAt;
     private Instant updatedAt;

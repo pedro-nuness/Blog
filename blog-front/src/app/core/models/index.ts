@@ -83,8 +83,15 @@ export interface PostResponse {
   authorName: string;
   featuredImageId: string | null;
   viewCount: number;
+  categories?: PostCategorySummary[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface PostCategorySummary {
+  id: string;
+  name: string;
+  slug: string;
 }
 
 export interface PostSummaryResponse {
@@ -108,6 +115,7 @@ export interface CreatePostRequest {
   publishedAt?: string;
   seoMetadata?: Record<string, unknown>;
   featuredImageId?: string;
+  categoryIds?: string[];
 }
 
 export interface UpdatePostRequest {
@@ -119,6 +127,7 @@ export interface UpdatePostRequest {
   publishedAt?: string;
   seoMetadata?: Record<string, unknown>;
   featuredImageId?: string;
+  categoryIds?: string[];
 }
 
 // File Models
@@ -238,6 +247,12 @@ export interface UpdateProductLinkRequest {
 }
 
 // Product Models
+export interface ProductCategorySummary {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 export interface ProductResponse {
   id: string;
   blogSlug: string;
@@ -246,12 +261,12 @@ export interface ProductResponse {
   imageUrl: string | null;
   imageId: string | null;
   brand: string | null;
-  category: string | null;
   rating: number | null;
   reviewCount: number | null;
   attributes: Record<string, unknown>;
   active: boolean;
   links: ProductLinkResponse[];
+  categories: ProductCategorySummary[];
   createdAt: string;
   updatedAt: string;
 }
@@ -262,7 +277,7 @@ export interface CreateProductRequest {
   imageUrl?: string;
   imageId?: string;
   brand?: string;
-  category?: string;
+  categoryIds?: string[];
   rating?: number;
   reviewCount?: number;
   attributes?: Record<string, unknown>;
@@ -275,11 +290,12 @@ export interface UpdateProductRequest {
   imageUrl?: string;
   imageId?: string;
   brand?: string;
-  category?: string;
+  categoryIds?: string[];
   rating?: number;
   reviewCount?: number;
   attributes?: Record<string, unknown>;
   active?: boolean;
+  removeImage?: boolean;
 }
 
 export interface PostProductResponse {
@@ -290,7 +306,6 @@ export interface PostProductResponse {
   imageUrl: string | null;
   imageId: string | null;
   brand: string | null;
-  category: string | null;
   rating: number | null;
   reviewCount: number | null;
   position: number;
@@ -406,6 +421,8 @@ export interface CategoryResponse {
   displayOrder: number;
   active: boolean;
   featured: boolean;
+  forPosts: boolean;
+  forProducts: boolean;
   postCount: number;
   createdAt: string;
   updatedAt: string;
@@ -421,6 +438,8 @@ export interface CreateCategoryRequest {
   displayOrder?: number;
   active?: boolean;
   featured?: boolean;
+  forPosts?: boolean;
+  forProducts?: boolean;
 }
 
 export interface UpdateCategoryRequest {
@@ -433,6 +452,8 @@ export interface UpdateCategoryRequest {
   displayOrder?: number;
   active?: boolean;
   featured?: boolean;
+  forPosts?: boolean;
+  forProducts?: boolean;
 }
 
 // Contact Models

@@ -34,6 +34,22 @@ public class CategoryService {
     private final PublicFileRepository publicFileRepository;
 
     @Transactional(readOnly = true)
+    public List<CategoryResponse> getActiveCategoriesForPosts(String blogSlug) {
+        return categoryRepository.findActiveForPostsByBlogSlug(blogSlug)
+                .stream()
+                .map(cat -> categoryMapper.toResponseWithPostCount(cat, (long) cat.getPosts().size()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<CategoryResponse> getActiveCategoriesForProducts(String blogSlug) {
+        return categoryRepository.findActiveForProductsByBlogSlug(blogSlug)
+                .stream()
+                .map(cat -> categoryMapper.toResponseWithPostCount(cat, (long) cat.getPosts().size()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
     public List<CategoryResponse> getActiveCategories(String blogSlug) {
         return categoryRepository.findActiveByBlogSlug(blogSlug)
                 .stream()
@@ -57,9 +73,31 @@ public class CategoryService {
     }
 
     @Transactional(readOnly = true)
+    public CategoryResponse getCategoryById(UUID blogId, UUID categoryId) {
+        Category category = categoryRepository.findByBlogIdAndId(blogId, categoryId)
+                .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada: " + categoryId));
+        return categoryMapper.toResponseWithPostCount(category, (long) category.getPosts().size());
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<CategoryResponse> getAllCategories(UUID blogId, int page, int size) {
+        return getAllCategories(blogId, null, null, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<CategoryResponse> getAllCategories(UUID blogId, Boolean forPosts, Boolean forProducts, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Category> categoryPage = categoryRepository.findByBlogId(blogId, pageable);
+        Page<Category> categoryPage;
+        
+        if (Boolean.TRUE.equals(forPosts) && Boolean.TRUE.equals(forProducts)) {
+            categoryPage = categoryRepository.findByBlogIdAndForPostsOrForProducts(blogId, pageable);
+        } else if (Boolean.TRUE.equals(forPosts)) {
+            categoryPage = categoryRepository.findByBlogIdAndForPostsTrue(blogId, pageable);
+        } else if (Boolean.TRUE.equals(forProducts)) {
+            categoryPage = categoryRepository.findByBlogIdAndForProductsTrue(blogId, pageable);
+        } else {
+            categoryPage = categoryRepository.findByBlogId(blogId, pageable);
+        }
 
         List<CategoryResponse> content = categoryPage.getContent().stream()
                 .map(cat -> categoryMapper.toResponseWithPostCount(cat, (long) cat.getPosts().size()))
@@ -152,6 +190,14 @@ public class CategoryService {
 
         if (request.getFeatured() != null) {
             category.setFeatured(request.getFeatured());
+        }
+
+        if (request.getForPosts() != null) {
+            category.setForPosts(request.getForPosts());
+        }
+
+        if (request.getForProducts() != null) {
+            category.setForProducts(request.getForProducts());
         }
 
         category = categoryRepository.save(category);

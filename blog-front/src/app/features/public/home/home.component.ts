@@ -1201,7 +1201,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   });
 
   // Trending tags - use API categories if available
-  readonly trendingTags = computed(() => {
+  readonly trendingTags = computed<Array<CategoryResponse | { id: string; name: string; slug: string; color: null }>>(() => {
     const apiCats = this.apiCategories();
     if (apiCats.length > 0) {
       return apiCats.slice(0, 8);
@@ -1303,8 +1303,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     return this.categoryIcons[normalized] || this.categoryIcons['default'];
   }
 
-  filterByCategory(category: CategoryResponse | null): void {
-    this.selectedCategory.set(category);
+  filterByCategory(category: CategoryResponse | { id: string; name: string; slug: string; color: null } | null): void {
+    this.selectedCategory.set(category as CategoryResponse | null);
     // Scroll to top when filtering
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

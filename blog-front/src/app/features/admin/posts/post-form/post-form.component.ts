@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } 
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { AdminApiService } from '../../../../core/services';
-import { PostResponse, CreatePostRequest, UpdatePostRequest, PostProductResponse, ProductResponse, AddProductToPostRequest } from '../../../../core/models';
+import { PostResponse, CreatePostRequest, UpdatePostRequest, PostProductResponse, ProductResponse, AddProductToPostRequest, CategoryResponse } from '../../../../core/models';
 import { environment } from '../../../../../environments/environment';
 import { marked } from 'marked';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
@@ -304,14 +304,24 @@ const code = 'exemplo';
               }
 
               <div class="form-group">
-                <label for="publishedAt">Data de Publicação</label>
+                <label for="publishedAt">
+                  @if (form.get('status')?.value === 'SCHEDULED') {
+                    Data de Publicação *
+                  } @else {
+                    Data de Publicação
+                  }
+                </label>
                 <input
                   type="datetime-local"
                   id="publishedAt"
                   formControlName="publishedAt"
-                  [disabled]="true"
+                  [required]="form.get('status')?.value === 'SCHEDULED'"
                 />
-                <small>Definida automaticamente ao publicar</small>
+                @if (form.get('status')?.value === 'SCHEDULED') {
+                  <small>O post será publicado automaticamente nesta data</small>
+                } @else {
+                  <small>Deixe vazio para usar a data atual</small>
+                }
               </div>
             </div>
 
@@ -337,6 +347,32 @@ const code = 'exemplo';
                   placeholder="Descrição para SEO"
                 ></textarea>
               </div>
+            </div>
+
+            <div class="form-card">
+              <h3><span class="material-symbols-outlined">category</span> Categorias</h3>
+              
+              @if (loadingCategories()) {
+                <p class="loading-text">Carregando categorias...</p>
+              } @else if (categories().length > 0) {
+                <div class="categories-grid">
+                  @for (category of categories(); track category.id) {
+                    <label class="category-checkbox">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedCategoryIds().includes(category.id)"
+                        (change)="toggleCategory(category.id)"
+                      />
+                      <span class="category-label">
+                        <span class="material-symbols-outlined" [style.color]="category.color">{{ category.icon || 'folder' }}</span>
+                        {{ category.name }}
+                      </span>
+                    </label>
+                  }
+                </div>
+              } @else {
+                <p class="no-data">Nenhuma categoria disponível</p>
+              }
             </div>
           </div>
         </div>
@@ -1212,6 +1248,55 @@ const code = 'exemplo';
       }
     }
 
+    // Estilos das categorias
+    .categories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .category-checkbox {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+
+      &:hover {
+        border-color: #667eea;
+        background: #f8f9ff;
+      }
+
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #667eea;
+      }
+
+      .category-label {
+        flex: 1;
+        font-size: 0.9rem;
+        color: #333;
+        user-select: none;
+      }
+    }
+
+    .loading-text, .no-data {
+      padding: 1.5rem;
+      text-align: center;
+      color: #888;
+      font-size: 0.9rem;
+      background: #f8f9ff;
+      border-radius: 8px;
+      margin-top: 0.5rem;
+    }
+
     @keyframes spin {
       to { transform: translateY(-50%) rotate(360deg); }
     }
@@ -1249,6 +1334,11 @@ export class PostFormComponent implements OnInit {
   readonly selectedProductToAdd = signal<ProductResponse | null>(null);
   readonly addingProduct = signal(false);
   readonly editingPostProduct = signal<PostProductResponse | null>(null);
+
+  // Categorias
+  readonly categories = signal<CategoryResponse[]>([]);
+  readonly selectedCategoryIds = signal<string[]>([]);
+  readonly loadingCategories = signal(false);
 
   // Campos para adicionar/editar produto
   newProductPosition = 0;
@@ -1313,6 +1403,8 @@ export class PostFormComponent implements OnInit {
       const blogSlugParam = params['blogSlug'];
       if (blogSlugParam) {
         this.blogSlug.set(blogSlugParam);
+        // Carregar categorias ao entrar na página
+        this.loadCategories(blogSlugParam);
       }
       
       if (params['postSlug']) {
@@ -1320,6 +1412,33 @@ export class PostFormComponent implements OnInit {
         this.loadPost(this.blogSlug(), params['postSlug']);
       }
     });
+  }
+
+  loadCategories(blogSlug: string): void {
+    this.loadingCategories.set(true);
+    this.adminApi.getCategories(blogSlug, { forPosts: true }).subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.loadingCategories.set(false);
+      },
+      error: () => {
+        this.categories.set([]);
+        this.loadingCategories.set(false);
+      }
+    });
+  }
+
+  toggleCategory(categoryId: string): void {
+    const currentSelected = this.selectedCategoryIds();
+    const index = currentSelected.indexOf(categoryId);
+    
+    if (index === -1) {
+      // Adicionar categoria
+      this.selectedCategoryIds.set([...currentSelected, categoryId]);
+    } else {
+      // Remover categoria
+      this.selectedCategoryIds.set(currentSelected.filter(id => id !== categoryId));
+    }
   }
 
   loadPost(blogSlug: string, postSlug: string): void {
@@ -1331,6 +1450,11 @@ export class PostFormComponent implements OnInit {
         // Se o post já tem uma imagem, mostrar a URL existente
         if (post.featuredImageId) {
           this.existingImageUrl.set(`${environment.apiUrl}/api/v1/files/${post.featuredImageId}/download`);
+        }
+        
+        // Carregar categorias existentes do post
+        if (post.categories && post.categories.length > 0) {
+          this.selectedCategoryIds.set(post.categories.map(cat => cat.id));
         }
         
         this.form.patchValue({
@@ -1531,8 +1655,10 @@ export class PostFormComponent implements OnInit {
         content: formValue.content,
         excerpt: formValue.excerpt || undefined,
         status: formValue.status,
+        publishedAt: formValue.publishedAt ? this.formatDateForServer(formValue.publishedAt) : undefined,
         seoMetadata: Object.keys(seoMetadata).length > 0 ? seoMetadata : undefined,
         featuredImageId: formValue.featuredImageId || undefined,
+        categoryIds: this.selectedCategoryIds().length > 0 ? this.selectedCategoryIds() : undefined,
       };
 
       this.adminApi.updatePost(this.post()!.blogSlug, this.post()!.slug, request).subscribe({
@@ -1550,9 +1676,10 @@ export class PostFormComponent implements OnInit {
         slug: formValue.slug,
         content: formValue.content,
         excerpt: formValue.excerpt || undefined,
-        publishedAt: formValue.publishedAt ? new Date(formValue.publishedAt).toISOString() : undefined,
+        publishedAt: formValue.publishedAt ? this.formatDateForServer(formValue.publishedAt) : undefined,
         seoMetadata: Object.keys(seoMetadata).length > 0 ? seoMetadata : undefined,
         featuredImageId: formValue.featuredImageId || undefined,
+        categoryIds: this.selectedCategoryIds().length > 0 ? this.selectedCategoryIds() : undefined,
       };
 
       this.adminApi.createPost(this.blogSlug(), request).subscribe({

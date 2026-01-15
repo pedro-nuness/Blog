@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Data
@@ -29,8 +30,7 @@ public class UpdateProductRequest {
     @Size(max = 100, message = "Brand must be at most 100 characters")
     private String brand;
 
-    @Size(max = 50, message = "Category must be at most 50 characters")
-    private String category;
+    private Set<UUID> categoryIds;
 
     private Double rating;
 
@@ -39,4 +39,6 @@ public class UpdateProductRequest {
     private Map<String, Object> attributes;
 
     private Boolean active;
+
+    private Boolean removeImage;
 }

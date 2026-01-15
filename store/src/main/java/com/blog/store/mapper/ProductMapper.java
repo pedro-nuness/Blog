@@ -24,7 +24,6 @@ public class ProductMapper {
                 .description(request.getDescription())
                 .imageUrl(request.getImageUrl())
                 .brand(request.getBrand())
-                .category(request.getCategory())
                 .rating(request.getRating())
                 .reviewCount(request.getReviewCount())
                 .attributes(request.getAttributes() != null ? request.getAttributes() : new java.util.HashMap<>())
@@ -43,6 +42,16 @@ public class ProductMapper {
                     .collect(Collectors.toList())
                 : List.of();
 
+        List<ProductResponse.CategorySummary> categories = product.getCategories() != null
+                ? product.getCategories().stream()
+                    .map(cat -> ProductResponse.CategorySummary.builder()
+                            .id(cat.getId())
+                            .name(cat.getName())
+                            .slug(cat.getSlug())
+                            .build())
+                    .collect(Collectors.toList())
+                : List.of();
+
         return ProductResponse.builder()
                 .id(product.getId())
                 .blogSlug(product.getBlog().getSlug())
@@ -51,12 +60,12 @@ public class ProductMapper {
                 .imageUrl(imageUrl)
                 .imageId(product.getImage() != null ? product.getImage().getFileId() : null)
                 .brand(product.getBrand())
-                .category(product.getCategory())
                 .rating(product.getRating())
                 .reviewCount(product.getReviewCount())
                 .attributes(product.getAttributes())
                 .active(product.getActive())
                 .links(links)
+                .categories(categories)
                 .createdAt(product.getCreatedAt())
                 .updatedAt(product.getUpdatedAt())
                 .build();
@@ -84,7 +93,6 @@ public class ProductMapper {
                 .imageUrl(imageUrl)
                 .imageId(product.getImage() != null ? product.getImage().getFileId() : null)
                 .brand(product.getBrand())
-                .category(product.getCategory())
                 .rating(product.getRating())
                 .reviewCount(product.getReviewCount())
                 .position(postProduct.getPosition())

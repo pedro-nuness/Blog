@@ -26,6 +26,7 @@
       <button class="tab" [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')"><span class="material-symbols-outlined">analytics</span> Visão Geral</button>
       <button class="tab" [class.active]="activeTab() === 'settings'" (click)="activeTab.set('settings')"><span class="material-symbols-outlined">settings</span> Configurações</button>
       <button class="tab" [class.active]="activeTab() === 'variables'" (click)="activeTab.set('variables')"><span class="material-symbols-outlined">palette</span> Variáveis</button>
+      <button class="tab" [class.active]="activeTab() === 'categories'" (click)="activeTab.set('categories')"><span class="material-symbols-outlined">category</span> Categorias</button>
       <button class="tab" [class.active]="activeTab() === 'posts'" (click)="activeTab.set('posts')"><span class="material-symbols-outlined">article</span> Posts</button>
       <button class="tab" [class.active]="activeTab() === 'products'" (click)="activeTab.set('products')"><span class="material-symbols-outlined">shopping_bag</span> Produtos</button>
       <button class="tab" [class.active]="activeTab() === 'contacts'" (click)="activeTab.set('contacts')">
@@ -62,6 +63,16 @@
           (add)="openVariableModal()"
           (edit)="openVariableModal($event)"
           (delete)="deleteVariable($event)"
+        />
+      }
+
+      @if (activeTab() === 'categories') {
+        <app-blog-categories
+          [categories]="categories()"
+          [loading]="loadingCategories()"
+          (add)="openCategoryModal()"
+          (edit)="openCategoryModal($event)"
+          (delete)="deleteCategory($event)"
         />
       }
 
@@ -151,6 +162,20 @@
       (save)="saveContactUpdate($event)"
     />
   }
+
+  <!-- Category Modal -->
+  <app-category-modal
+    [show]="showCategoryModal()"
+    [form]="categoryForm"
+    [saving]="savingCategory()"
+    [error]="categoryError()"
+    [editingCategory]="editingCategory()"
+    [imagePreview]="categoryImagePreview()"
+    (close)="closeCategoryModal()"
+    (save)="saveCategory()"
+    (imageSelected)="onCategoryImageSelected($event)"
+    (removeImage)="removeCategoryImage()"
+  />
 
   <!-- Delete Blog Modal -->
   @if (showDeleteModal()) {

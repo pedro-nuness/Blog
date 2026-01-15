@@ -8,8 +8,10 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -48,9 +50,6 @@ public class Product {
     @Column(length = 100)
     private String brand;
 
-    @Column(length = 50)
-    private String category;
-
     @Column(name = "rating")
     private Double rating;
 
@@ -65,6 +64,15 @@ public class Product {
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<ProductLink> links = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(
+        name = "product_categories",
+        joinColumns = @JoinColumn(name = "product_id"),
+        inverseJoinColumns = @JoinColumn(name = "category_id")
+    )
+    @Builder.Default
+    private Set<Category> categories = new HashSet<>();
 
     @Column(nullable = false)
     @Builder.Default

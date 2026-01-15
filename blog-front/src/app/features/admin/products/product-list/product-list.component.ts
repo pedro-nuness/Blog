@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, CurrencyPipe } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../../../core/services';
 import { 
   ProductResponse, 
@@ -12,14 +12,15 @@ import {
   StoreResponse,
   ProductLinkResponse,
   CreateProductLinkRequest,
-  UpdateProductLinkRequest
+  UpdateProductLinkRequest,
+  CategoryResponse
 } from '../../../../core/models';
 import { environment } from '../../../../../environments/environment';
 
 @Component({
   selector: 'app-product-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyPipe],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CurrencyPipe, RouterLink],
   template: `
     <div class="products-page">
       <header class="page-header">
@@ -27,11 +28,23 @@ import { environment } from '../../../../../environments/environment';
           <h1>Produtos</h1>
           <p>Gerencie os produtos de afiliado</p>
         </div>
-        @if (selectedBlog()) {
-          <button (click)="openModal()" class="btn-primary">
-            <span class="material-symbols-outlined">add</span> Novo Produto
-          </button>
-        }
+        <div class="header-actions">
+          @if (selectedBlog()) {
+            <a [routerLink]="['/admin/blogs', selectedBlog()!.slug, 'categories']" class="btn-secondary">
+              <span class="material-symbols-outlined">category</span> Categorias
+            </a>
+            <button (click)="openModal()" class="btn-primary">
+              <span class="material-symbols-outlined">add</span> Novo Produto
+            </button>
+          } @else {
+            <button class="btn-secondary" disabled title="Selecione um blog primeiro">
+              <span class="material-symbols-outlined">category</span> Categorias
+            </button>
+            <button class="btn-primary" disabled title="Selecione um blog primeiro">
+              <span class="material-symbols-outlined">add</span> Novo Produto
+            </button>
+          }
+        </div>
       </header>
 
       <!-- Seletor de Blog -->
@@ -83,6 +96,15 @@ import { environment } from '../../../../../environments/environment';
                 <h3>{{ product.name }}</h3>
                 @if (product.brand) {
                   <span class="brand">{{ product.brand }}</span>
+                }
+                
+                <!-- Categorias do Produto -->
+                @if (product.categories && product.categories.length > 0) {
+                  <div class="product-categories">
+                    @for (cat of product.categories; track cat.id) {
+                      <span class="product-category-tag">{{ cat.name }}</span>
+                    }
+                  </div>
                 }
                 
                 <!-- Links de Lojas -->
@@ -214,16 +236,52 @@ import { environment } from '../../../../../environments/environment';
 
                 <div class="form-row">
                   <div class="form-group">
-                    <label for="category">Categoria</label>
-                    <input type="text" id="category" formControlName="category" placeholder="Ex: Eletrônicos" />
-                  </div>
-                  <div class="form-group">
                     <label for="rating">Avaliação</label>
                     <input type="number" id="rating" formControlName="rating" step="0.1" min="0" max="5" placeholder="4.5" />
                   </div>
                   <div class="form-group">
                     <label for="reviewCount">Nº Avaliações</label>
                     <input type="number" id="reviewCount" formControlName="reviewCount" min="0" placeholder="0" />
+                  </div>
+                </div>
+
+                <!-- Categorias -->
+                <div class="form-group">
+                  <div class="categories-header">
+                    <label>Categorias</label>
+                    <a [routerLink]="['/admin/blogs', selectedBlog()?.slug, 'categories']" class="manage-categories-link">
+                      <span class="material-symbols-outlined">settings</span> Gerenciar
+                    </a>
+                  </div>
+                  <div class="categories-selection">
+                    @if (loadingCategories()) {
+                      <div class="loading-inline">Carregando categorias...</div>
+                    } @else if (categories().length === 0) {
+                      <div class="no-categories">
+                        <span>Nenhuma categoria cadastrada.</span>
+                        <a [routerLink]="['/admin/blogs', selectedBlog()?.slug, 'categories']" class="create-category-link">Criar categorias</a>
+                      </div>
+                    } @else {
+                      <div class="category-chips">
+                        @for (category of categories(); track category.id) {
+                          <button 
+                            type="button"
+                            class="category-chip"
+                            [class.selected]="selectedCategoryIds().has(category.id)"
+                            [style.--cat-color]="category.color || '#667eea'"
+                            (click)="toggleCategory(category.id)"
+                          >
+                            @if (category.icon) {
+                              <span class="cat-icon material-symbols-outlined">{{ category.icon }}</span>
+                            }
+                            {{ category.name }}
+                            @if (selectedCategoryIds().has(category.id)) {
+                              <span class="check material-symbols-outlined">check</span>
+                            }
+                          </button>
+                        }
+                      </div>
+                    }
                   </div>
                 </div>
 
@@ -376,7 +434,16 @@ import { environment } from '../../../../../environments/environment';
       p { margin: 0.25rem 0 0; color: #666; }
     }
 
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
     .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: white;
       border: none;
@@ -385,6 +452,7 @@ import { environment } from '../../../../../environments/environment';
       font-weight: 500;
       cursor: pointer;
       transition: transform 0.2s, box-shadow 0.2s;
+      text-decoration: none;
 
       &:hover:not(:disabled) {
         transform: translateY(-2px);
@@ -394,13 +462,23 @@ import { environment } from '../../../../../environments/environment';
     }
 
     .btn-secondary {
-      background: #f0f0f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: white;
       color: #333;
-      border: none;
+      border: 1px solid #e0e0e0;
       padding: 0.75rem 1.5rem;
       border-radius: 8px;
       font-weight: 500;
       cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s, border-color 0.2s;
+
+      &:hover {
+        background: #f8f8f8;
+        border-color: #ccc;
+      }
     }
 
     .blog-selector-card {
@@ -522,6 +600,23 @@ import { environment } from '../../../../../environments/environment';
           font-size: 0.75rem;
           color: #666;
           margin-bottom: 0.5rem;
+        }
+
+        .product-categories {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 0.25rem;
+          margin-bottom: 0.5rem;
+        }
+
+        .product-category-tag {
+          display: inline-block;
+          background: linear-gradient(135deg, #667eea, #764ba2);
+          color: white;
+          padding: 0.15rem 0.5rem;
+          border-radius: 12px;
+          font-size: 0.7rem;
+          font-weight: 500;
         }
       }
 
@@ -914,6 +1009,106 @@ import { environment } from '../../../../../environments/environment';
         font-size: 1rem;
       }
     }
+
+    /* Category Selection Styles */
+    .categories-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+
+      label {
+        margin-bottom: 0 !important;
+      }
+
+      .manage-categories-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.8rem;
+        color: #667eea;
+        text-decoration: none;
+
+        .material-symbols-outlined {
+          font-size: 1rem;
+        }
+
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+
+    .categories-selection {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 1rem;
+      background: #fafafa;
+
+      .loading-inline {
+        color: #666;
+        font-size: 0.9rem;
+      }
+
+      .no-categories {
+        color: #666;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        .create-category-link {
+          color: #667eea;
+          text-decoration: none;
+          font-weight: 500;
+
+          &:hover {
+            text-decoration: underline;
+          }
+        }
+      }
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .category-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 20px;
+      border: 2px solid #e0e0e0;
+      background: white;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #555;
+      transition: all 0.2s ease;
+
+      &:hover {
+        border-color: var(--cat-color, #667eea);
+        background: rgba(102, 126, 234, 0.05);
+      }
+
+      &.selected {
+        border-color: var(--cat-color, #667eea);
+        background: var(--cat-color, #667eea);
+        color: white;
+      }
+
+      .cat-icon {
+        font-size: 1rem;
+      }
+
+      .check {
+        font-size: 0.9rem;
+        margin-left: 0.25rem;
+      }
+    }
   `,
 })
 export class ProductListComponent implements OnInit {
@@ -933,6 +1128,9 @@ export class ProductListComponent implements OnInit {
   currentPage = signal(0);
 
   stores = signal<StoreResponse[]>([]);
+  categories = signal<CategoryResponse[]>([]);
+  loadingCategories = signal(false);
+  selectedCategoryIds = signal<Set<string>>(new Set());
   
   // Product Modal
   showModal = signal(false);
@@ -957,7 +1155,6 @@ export class ProductListComponent implements OnInit {
     description: [''],
     imageUrl: [''],
     brand: [''],
-    category: [''],
     rating: [null],
     reviewCount: [null],
   });
@@ -1005,9 +1202,32 @@ export class ProductListComponent implements OnInit {
     this.selectedBlog.set(blog);
     if (blog) {
       this.loadProducts();
+      this.loadCategories(blog.slug);
     } else {
       this.products.set([]);
+      this.categories.set([]);
     }
+  }
+
+  loadCategories(blogSlug: string): void {
+    this.loadingCategories.set(true);
+    this.adminApi.getCategories(blogSlug, { forProducts: true }).subscribe({
+      next: (categories) => {
+        this.categories.set(categories);
+        this.loadingCategories.set(false);
+      },
+      error: () => this.loadingCategories.set(false),
+    });
+  }
+
+  toggleCategory(categoryId: string): void {
+    const current = new Set(this.selectedCategoryIds());
+    if (current.has(categoryId)) {
+      current.delete(categoryId);
+    } else {
+      current.add(categoryId);
+    }
+    this.selectedCategoryIds.set(current);
   }
 
   loadProducts(page = 0): void {
@@ -1079,6 +1299,7 @@ export class ProductListComponent implements OnInit {
     this.error.set(null);
     this.imagePreview.set(null);
     this.uploadedImageId.set(null);
+    this.selectedCategoryIds.set(new Set());
     this.showModal.set(true);
   }
 
@@ -1089,11 +1310,13 @@ export class ProductListComponent implements OnInit {
       description: product.description || '',
       imageUrl: product.imageUrl || '',
       brand: product.brand || '',
-      category: product.category || '',
       rating: product.rating,
       reviewCount: product.reviewCount,
     });
     this.error.set(null);
+    // Populate selected categories
+    const categoryIds = product.categories?.map(c => c.id) || [];
+    this.selectedCategoryIds.set(new Set(categoryIds));
     // Se há imageId, mostrar o preview da imagem existente
     if (product.imageId) {
       this.imagePreview.set(`${environment.apiUrl}/api/v1/files/${product.imageId}/download`);
@@ -1110,6 +1333,7 @@ export class ProductListComponent implements OnInit {
     this.editingProduct.set(null);
     this.imagePreview.set(null);
     this.uploadedImageId.set(null);
+    this.selectedCategoryIds.set(new Set());
   }
 
   onSubmit(): void {
@@ -1120,6 +1344,7 @@ export class ProductListComponent implements OnInit {
 
     const formValue = this.form.value;
     const editing = this.editingProduct();
+    const categoryIds = Array.from(this.selectedCategoryIds());
 
     if (editing) {
       const request: UpdateProductRequest = {
@@ -1128,7 +1353,7 @@ export class ProductListComponent implements OnInit {
         imageUrl: this.uploadedImageId() ? undefined : (formValue.imageUrl || undefined),
         imageId: this.uploadedImageId() || undefined,
         brand: formValue.brand || undefined,
-        category: formValue.category || undefined,
+        categoryIds: categoryIds,
         rating: formValue.rating || undefined,
         reviewCount: formValue.reviewCount || undefined,
       };
@@ -1151,7 +1376,7 @@ export class ProductListComponent implements OnInit {
         imageUrl: this.uploadedImageId() ? undefined : (formValue.imageUrl || undefined),
         imageId: this.uploadedImageId() || undefined,
         brand: formValue.brand || undefined,
-        category: formValue.category || undefined,
+        categoryIds: categoryIds.length > 0 ? categoryIds : undefined,
         rating: formValue.rating || undefined,
         reviewCount: formValue.reviewCount || undefined,
       };

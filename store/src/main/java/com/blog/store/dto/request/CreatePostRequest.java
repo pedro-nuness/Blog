@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,4 +39,6 @@ public class CreatePostRequest {
     private Map<String, Object> seoMetadata;
 
     private UUID featuredImageId;
+
+    private List<UUID> categoryIds;
 }

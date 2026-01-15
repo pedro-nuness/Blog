@@ -634,7 +634,6 @@ CREATE TABLE IF NOT EXISTS products (
     image_url VARCHAR(2000),
     image_id UUID REFERENCES public_files(file_id) ON DELETE SET NULL,
     brand VARCHAR(100),
-    category VARCHAR(50),
     rating DOUBLE PRECISION,
     review_count INTEGER,
     attributes JSONB DEFAULT '{}',
@@ -724,6 +723,16 @@ INSERT INTO flyway_schema_history (installed_rank, version, description, type, s
 SELECT 4, '4', 'Add Categories And Contact', 'SQL', 'V4__Add_Categories_And_Contact.sql', NULL, 'init-db', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '4');
 
+-- Mark V5 as applied (Product Categories is included in init-db.sql)
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 5, '5', 'Add Product Categories', 'SQL', 'V5__Add_Product_Categories.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '5');
+
+-- Mark V6 as applied (Remove Product Category Column is included in init-db.sql)
+INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
+SELECT 6, '6', 'Remove Product Category Column', 'SQL', 'V6__Remove_Product_Category_Column.sql', NULL, 'init-db', 0, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '6');
+
 -- ============================================
 -- CATEGORIES TABLE
 -- ============================================
@@ -739,6 +748,8 @@ CREATE TABLE IF NOT EXISTS categories (
     display_order INTEGER DEFAULT 0,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     featured BOOLEAN DEFAULT FALSE,
+    for_posts BOOLEAN NOT NULL DEFAULT TRUE,
+    for_products BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     UNIQUE(blog_id, slug)
@@ -747,6 +758,8 @@ CREATE TABLE IF NOT EXISTS categories (
 CREATE INDEX IF NOT EXISTS idx_category_blog_slug ON categories(blog_id, slug);
 CREATE INDEX IF NOT EXISTS idx_category_active ON categories(active);
 CREATE INDEX IF NOT EXISTS idx_category_display_order ON categories(display_order);
+CREATE INDEX IF NOT EXISTS idx_category_for_posts ON categories(for_posts);
+CREATE INDEX IF NOT EXISTS idx_category_for_products ON categories(for_products);
 
 -- ============================================
 -- POST_CATEGORIES TABLE (Many-to-Many)
@@ -759,6 +772,18 @@ CREATE TABLE IF NOT EXISTS post_categories (
 
 CREATE INDEX IF NOT EXISTS idx_post_categories_post ON post_categories(post_id);
 CREATE INDEX IF NOT EXISTS idx_post_categories_category ON post_categories(category_id);
+
+-- ============================================
+-- PRODUCT_CATEGORIES TABLE (Many-to-Many)
+-- ============================================
+CREATE TABLE IF NOT EXISTS product_categories (
+    product_id UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+    PRIMARY KEY (product_id, category_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_categories_product ON product_categories(product_id);
+CREATE INDEX IF NOT EXISTS idx_product_categories_category ON product_categories(category_id);
 
 -- Add featured field to posts if not exists
 ALTER TABLE posts ADD COLUMN IF NOT EXISTS featured BOOLEAN DEFAULT FALSE;
@@ -819,3 +844,127 @@ INSERT INTO categories (blog_id, name, slug, description, icon, color, display_o
 SELECT b.id, 'Reviews', 'reviews', 'Análises e reviews de produtos', 'rate_review', '#FF9800', 6, TRUE, FALSE
 FROM blogs b WHERE b.slug = 'beleza-pro'
 ON CONFLICT DO NOTHING;
+
+-- ============================================
+-- DEMO DATA - Test User, Blog & Posts
+-- ============================================
+
+-- Create demo admin user (password: admin123)
+INSERT INTO users (id, email, full_name, password, role, active, created_at, updated_at)
+VALUES (
+    '00000000-0000-0000-0000-000000000001',
+    'admin@example.com',
+    'Administrador',
+    '$2a$10$k1YgG9kNyZbyy6e7OvRRTu3A.r57MUElQTPVW12GN2hqm9PGoBevu', -- password: admin123
+    'SUPER_ADMIN',
+    TRUE,
+    NOW(),
+    NOW()
+)
+ON CONFLICT (email) DO NOTHING;
+
+-- Create demo blog
+INSERT INTO blogs (id, slug, name, base_url, status, theme_config, created_at, updated_at)
+VALUES (
+    '00000000-0000-0000-0000-000000000002',
+    'beleza-pro',
+    'Beleza Pro',
+    'http://localhost:4200',
+    'ACTIVE',
+    '{}',
+    NOW(),
+    NOW()
+)
+ON CONFLICT (slug) DO NOTHING;
+
+-- Create demo posts
+INSERT INTO posts (id, blog_id, title, slug, content, excerpt, status, published_at, author_id, view_count, created_at, updated_at)
+VALUES
+(
+    '00000000-0000-0000-0000-000000000003',
+    '00000000-0000-0000-0000-000000000002',
+    'Como Cuidar da Pele no Inverno',
+    'como-cuidar-da-pele-no-inverno',
+    '# Como Cuidar da Pele no Inverno
+
+O inverno é uma estação desafiadora para nossa pele. Com o ar seco e as baixas temperaturas, é comum que a pele fique ressecada, áspera e até mesmo com rachaduras.
+
+## Hidratação é Fundamental
+
+A primeira regra para cuidar da pele no inverno é **hidratar, hidratar e hidratar**! Use cremes mais densos e nutritivos durante esta época do ano.
+
+### Dicas importantes:
+
+1. Beba muita água
+2. Use hidratante corporal logo após o banho
+3. Não tome banhos muito quentes
+4. Use protetor solar todos os dias
+
+Lembre-se: o cuidado com a pele deve ser diário e constante!',
+    'Descubra as melhores dicas para manter sua pele saudável e hidratada durante o inverno.',
+    'PUBLISHED',
+    NOW() - INTERVAL '5 days',
+    '00000000-0000-0000-0000-000000000001',
+    0,
+    NOW() - INTERVAL '5 days',
+    NOW()
+),
+(
+    '00000000-0000-0000-0000-000000000004',
+    '00000000-0000-0000-0000-000000000002',
+    'Top 10 Produtos de Maquiagem 2026',
+    'top-10-produtos-maquiagem-2026',
+    '# Top 10 Produtos de Maquiagem 2026
+
+Confira nossa seleção dos melhores produtos de maquiagem que estão fazendo sucesso em 2026!
+
+## 1. Base de Alta Cobertura
+
+A base perfeita existe! Descubra qual é...
+
+## 2. Paleta de Sombras Versátil
+
+Cores incríveis para todos os looks...
+
+_Continue lendo para conhecer todos os produtos!_',
+    'Os produtos de maquiagem que você precisa conhecer em 2026.',
+    'PUBLISHED',
+    NOW() - INTERVAL '3 days',
+    '00000000-0000-0000-0000-000000000001',
+    0,
+    NOW() - INTERVAL '3 days',
+    NOW()
+),
+(
+    '00000000-0000-0000-0000-000000000005',
+    '00000000-0000-0000-0000-000000000002',
+    'Rotina de Skincare para Iniciantes',
+    'rotina-skincare-iniciantes',
+    '# Rotina de Skincare para Iniciantes
+
+Começar uma rotina de skincare pode parecer complicado, mas não é! Veja o passo a passo simples.
+
+## Manhã
+
+1. Limpeza
+2. Tônico
+3. Hidratante
+4. Protetor solar
+
+## Noite
+
+1. Dupla limpeza
+2. Tônico
+3. Sérum
+4. Hidratante
+
+É mais simples do que parece!',
+    'Um guia completo para começar sua rotina de cuidados com a pele.',
+    'PUBLISHED',
+    NOW() - INTERVAL '1 day',
+    '00000000-0000-0000-0000-000000000001',
+    0,
+    NOW() - INTERVAL '1 day',
+    NOW()
+)
+ON CONFLICT (blog_id, slug) DO NOTHING;
