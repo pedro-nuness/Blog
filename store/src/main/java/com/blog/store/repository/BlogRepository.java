@@ -25,4 +25,16 @@ public interface BlogRepository extends JpaRepository<Blog, UUID> {
 
     @Query("SELECT b.baseUrl FROM Blog b WHERE b.status = 'ACTIVE'")
     List<String> findAllActiveBaseUrls();
+
+    /**
+     * Find blog by domain (baseUrl contains the domain)
+     * Matches: https://domain.com, http://domain.com, domain.com
+     */
+    @Query("SELECT b FROM Blog b WHERE b.baseUrl LIKE CONCAT('%', :domain, '%') AND b.status = 'ACTIVE'")
+    Optional<Blog> findByDomain(@Param("domain") String domain);
+
+    /**
+     * Find blog by exact baseUrl
+     */
+    Optional<Blog> findByBaseUrlAndStatus(String baseUrl, BlogStatus status);
 }

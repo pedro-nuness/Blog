@@ -174,6 +174,29 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<PostSummaryResponse> getFeaturedPosts(String blogSlug, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"));
+        Page<Post> postPage = postRepository.findFeaturedPostsByBlogSlug(
+                blogSlug, PostStatus.PUBLISHED, Instant.now(), pageable);
+
+        log.info("getFeaturedPosts for blog '{}' - Found {} posts", blogSlug, postPage.getTotalElements());
+
+        List<PostSummaryResponse> content = postPage.getContent().stream()
+                .map(postMapper::toSummaryResponse)
+                .collect(Collectors.toList());
+
+        return PageResponse.<PostSummaryResponse>builder()
+                .content(content)
+                .page(postPage.getNumber())
+                .size(postPage.getSize())
+                .totalElements(postPage.getTotalElements())
+                .totalPages(postPage.getTotalPages())
+                .first(postPage.isFirst())
+                .last(postPage.isLast())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<PostResponse> getPostsForAdmin(String blogSlug, int page, int size) {
         Blog blog = blogService.findBlogBySlug(blogSlug);
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));

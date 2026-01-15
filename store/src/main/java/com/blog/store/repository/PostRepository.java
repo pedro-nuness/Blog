@@ -112,4 +112,14 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
         @Param("categoryId") UUID categoryId,
         Pageable pageable
     );
+
+    // Get featured published posts
+    @Query("SELECT p FROM Post p WHERE p.blog.slug = :blogSlug AND p.status = :status " +
+           "AND p.publishedAt <= :now AND p.featured = true")
+    Page<Post> findFeaturedPostsByBlogSlug(
+        @Param("blogSlug") String blogSlug,
+        @Param("status") PostStatus status,
+        @Param("now") Instant now,
+        Pageable pageable
+    );
 }

@@ -32,6 +32,9 @@ public class RedisConfig {
     @Value("${cache.ttl.posts:1800}")
     private long postsTtl;
 
+    @Value("${cache.ttl.blog-domain:3600}")
+    private long blogDomainTtl;
+
     @Bean
     public RedisTemplate<String, Object> redisTemplate(RedisConnectionFactory connectionFactory) {
         RedisTemplate<String, Object> template = new RedisTemplate<>();
@@ -87,6 +90,9 @@ public class RedisConfig {
         
         // Post list cache - 1 hour
         cacheConfigurations.put("post-list", defaultConfig.entryTtl(Duration.ofHours(1)));
+        
+        // Blog domain resolution cache - configurable (default 1 hour)
+        cacheConfigurations.put("blog-domain", defaultConfig.entryTtl(Duration.ofSeconds(blogDomainTtl)));
 
         return RedisCacheManager.builder(connectionFactory)
                 .cacheDefaults(defaultConfig)
