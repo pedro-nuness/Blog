@@ -1,10 +1,13 @@
 import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { PublicApiService, AnalyticsService, ThemeService } from '../../../core/services';
 import { BlogConfigResponse, PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
+import { Subject, debounceTime, distinctUntilChanged, switchMap, of, catchError } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 interface CategorySection {
   category: CategoryResponse;
@@ -14,7 +17,7 @@ interface CategorySection {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, PostCardComponent, RouterLink],
+  imports: [CommonModule, PostCardComponent, RouterLink, FormsModule],
   template: `
     <div class="home-page">
       @if (loading()) {
@@ -29,211 +32,153 @@ interface CategorySection {
           <button (click)="loadPosts()">Tentar novamente</button>
         </div>
       } @else {
-        <!-- Hero Banner -->
-        @if (heroEnabled()) {
-          <section class="hero-banner" [class.has-image]="heroBgImage()">
-            @if (heroBgImage()) {
-              <div class="hero-bg" [style.backgroundImage]="'url(' + heroBgImage() + ')'"></div>
-              <div class="hero-overlay"></div>
-            }
-            <div class="hero-content">
-              <span class="hero-badge">🔥 Em destaque</span>
-              <h1>{{ heroTitle() }}</h1>
-              <p>{{ heroSubtitle() }}</p>
-              @if (heroCtaText()) {
-                <a [href]="heroCtaUrl()" class="hero-cta-btn">
-                  {{ heroCtaText() }}
-                  <span class="material-symbols-outlined">arrow_forward</span>
-                </a>
+        <!-- Hero Section with Search -->
+        <section class="hero-section" [class.has-image]="heroBgImage()">
+          @if (heroBgImage()) {
+            <div class="hero-bg" [style.backgroundImage]="'url(' + heroBgImage() + ')'"></div>
+            <div class="hero-overlay"></div>
+          }
+          <div class="hero-content">
+            <h1>{{ heroTitle() }}</h1>
+            <p class="hero-subtitle">{{ heroSubtitle() }}</p>
+            
+            <!-- Search Box -->
+            <div class="search-container">
+              <div class="search-box" [class.has-results]="searchResults().length > 0 && showSearchResults()">
+                <span class="material-symbols-outlined search-icon">search</span>
+                <input 
+                  type="text" 
+                  [(ngModel)]="searchQuery"
+                  (ngModelChange)="onSearchInput($event)"
+                  (focus)="showSearchResults.set(true)"
+                  (blur)="onSearchBlur()"
+                  placeholder="Buscar posts..."
+                  class="search-input"
+                />
+                @if (searchQuery()) {
+                  <button class="clear-btn" (click)="clearSearch()">
+                    <span class="material-symbols-outlined">close</span>
+                  </button>
+                }
+                @if (isSearching()) {
+                  <div class="search-spinner"></div>
+                }
+              </div>
+              
+              <!-- Search Suggestions -->
+              @if (showSearchResults() && searchResults().length > 0) {
+                <div class="search-results">
+                  @for (post of searchResults(); track post.id) {
+                    <a [routerLink]="['/post', post.slug]" class="search-result-item">
+                      <div class="result-image">
+                        @if (post.featuredImageId) {
+                          <img [src]="getImageUrl(post.featuredImageId)" [alt]="post.title" />
+                        } @else {
+                          <span class="material-symbols-outlined">article</span>
+                        }
+                      </div>
+                      <div class="result-content">
+                        <span class="result-title">{{ post.title }}</span>
+                        @if (post.categories?.[0]) {
+                          <span class="result-category">{{ post.categories![0] }}</span>
+                        }
+                      </div>
+                    </a>
+                  }
+                  @if (searchResults().length >= 5) {
+                    <a [routerLink]="['/buscar']" [queryParams]="{q: searchQuery()}" class="see-all-results">
+                      Ver todos os resultados
+                      <span class="material-symbols-outlined">arrow_forward</span>
+                    </a>
+                  }
+                </div>
               }
             </div>
-          </section>
-        }
+          </div>
+        </section>
 
-        <!-- Quick Categories Bar -->
+        <!-- Quick Categories -->
         @if (apiCategories().length > 0) {
           <section class="quick-categories">
             <div class="container">
               <div class="categories-scroll">
-                <button 
-                  class="category-chip"
-                  [class.active]="!selectedCategory()"
-                  (click)="filterByCategory(null)">
-                  <span class="material-symbols-outlined">grid_view</span>
-                  Todos
-                </button>
                 @for (category of apiCategories(); track category.id) {
-                  <button 
-                    class="category-chip"
-                    [class.active]="selectedCategory()?.id === category.id"
-                    (click)="filterByCategory(category)"
-                    [style.--category-color]="category.color || 'var(--primary-color)'">
-                    <span class="material-symbols-outlined">{{ category.icon || 'folder' }}</span>
-                    {{ category.name }}
-                  </button>
-                }
-              </div>
-            </div>
-          </section>
-        }
-
-        <!-- Featured Spotlight -->
-        @if (featuredPosts().length > 0 && !selectedCategory()) {
-          <section class="spotlight-section">
-            <div class="container">
-              <div class="spotlight-grid">
-                <!-- Main Spotlight -->
-                @if (featuredPosts()[0]; as mainPost) {
-                  <article class="spotlight-main">
-                    <a [routerLink]="['/post', mainPost.slug]" class="spotlight-link">
-                      <div class="spotlight-image">
-                        @if (mainPost.featuredImageId) {
-                          <img [src]="getImageUrl(mainPost.featuredImageId)" [alt]="mainPost.title" />
-                        } @else {
-                          <div class="placeholder-bg">
-                            <span class="material-symbols-outlined">auto_stories</span>
-                          </div>
-                        }
-                        <div class="spotlight-badges">
-                          <span class="badge hot">🔥 HOT</span>
-                          @if (mainPost.categories?.[0]) {
-                            <span class="badge category">{{ mainPost.categories![0] }}</span>
-                          }
-                        </div>
-                      </div>
-                      <div class="spotlight-content">
-                        <h2>{{ mainPost.title }}</h2>
-                        <p>{{ mainPost.excerpt }}</p>
-                        <div class="spotlight-meta">
-                          <span class="author">
-                            <span class="material-symbols-outlined">person</span>
-                            {{ mainPost.authorName }}
-                          </span>
-                          <span class="date">
-                            <span class="material-symbols-outlined">schedule</span>
-                            {{ mainPost.publishedAt | date:'dd MMM yyyy' }}
-                          </span>
-                        </div>
-                        <span class="read-more">
-                          Ler artigo completo
-                          <span class="material-symbols-outlined">arrow_forward</span>
-                        </span>
-                      </div>
-                    </a>
-                  </article>
-                }
-
-                <!-- Side Spotlights -->
-                <div class="spotlight-side">
-                  @for (post of featuredPosts().slice(1, 4); track post.id) {
-                    <article class="spotlight-card">
-                      <a [routerLink]="['/post', post.slug]" class="card-link">
-                        <div class="card-image">
-                          @if (post.featuredImageId) {
-                            <img [src]="getImageUrl(post.featuredImageId)" [alt]="post.title" />
-                          } @else {
-                            <div class="placeholder-bg">
-                              <span class="material-symbols-outlined">article</span>
-                            </div>
-                          }
-                          @if (post.categories?.[0]) {
-                            <span class="card-badge">{{ post.categories![0] }}</span>
-                          }
-                        </div>
-                        <div class="card-content">
-                          <h3>{{ post.title }}</h3>
-                          <span class="card-date">{{ post.publishedAt | date:'dd MMM' }}</span>
-                        </div>
-                      </a>
-                    </article>
-                  }
-                </div>
-              </div>
-            </div>
-          </section>
-        }
-
-        <!-- Category Sections (Store-like) -->
-        @if (!selectedCategory()) {
-          @for (section of categorySections(); track section.category.id) {
-            <section class="category-section" [style.--section-color]="section.category.color || 'var(--primary-color)'">
-              <div class="container">
-                <div class="section-header">
-                  <div class="header-left">
-                    <span class="section-icon material-symbols-outlined" [style.color]="section.category.color || 'var(--primary-color)'">{{ section.category.icon || 'folder' }}</span>
-                    <h2>{{ section.category.name }}</h2>
-                    <span class="post-count">{{ section.posts.length }} posts</span>
-                  </div>
-                  <a [routerLink]="[]" class="see-all" (click)="filterByCategory(section.category)">
-                    Ver todos
-                    <span class="material-symbols-outlined">chevron_right</span>
+                  <a 
+                    [routerLink]="['/buscar']"
+                    [queryParams]="{categoryId: category.id}"
+                    class="category-pill"
+                    [style.--pill-color]="category.color || 'var(--primary-color)'">
+                    @if (category.imageId) {
+                      <img [src]="getImageUrl(category.imageId)" [alt]="category.name" class="pill-image" />
+                    } @else {
+                      <span class="material-symbols-outlined pill-icon">{{ category.icon || 'folder' }}</span>
+                    }
+                    <span class="pill-name">{{ category.name }}</span>
                   </a>
+                }
+              </div>
+            </div>
+          </section>
+        }
+
+        <!-- Category Sections with Carousels -->
+        @for (section of categorySections(); track section.category.id) {
+          <section class="category-section" [style.--section-color]="section.category.color || 'var(--primary-color)'">
+            <div class="container">
+              <div class="section-header">
+                <div class="header-left">
+                  @if (section.category.imageId) {
+                    <img [src]="getImageUrl(section.category.imageId)" [alt]="section.category.name" class="section-image" />
+                  } @else {
+                    <span class="section-icon material-symbols-outlined" [style.color]="section.category.color || 'var(--primary-color)'">
+                      {{ section.category.icon || 'folder' }}
+                    </span>
+                  }
+                  <div class="header-text">
+                    <h2>{{ section.category.name }}</h2>
+                    @if (section.category.description) {
+                      <p class="section-description">{{ section.category.description }}</p>
+                    }
+                  </div>
                 </div>
-                
-                <div class="posts-carousel">
-                  @for (post of section.posts.slice(0, 6); track post.id) {
+                <a [routerLink]="['/buscar']" [queryParams]="{categoryId: section.category.id}" class="see-all">
+                  Ver todos
+                  <span class="material-symbols-outlined">chevron_right</span>
+                </a>
+              </div>
+              
+              <div class="posts-carousel" #carousel>
+                <button class="carousel-nav prev" (click)="scrollCarousel(carousel, -1)" [class.hidden]="isAtStart(carousel)">
+                  <span class="material-symbols-outlined">chevron_left</span>
+                </button>
+                <div class="carousel-track">
+                  @for (post of section.posts.slice(0, 8); track post.id) {
                     <app-post-card [post]="post" [blogSlug]="blogSlug" class="carousel-item" />
                   }
                 </div>
-              </div>
-            </section>
-          }
-        }
-
-        <!-- Filtered Posts View -->
-        @if (selectedCategory()) {
-          <section class="filtered-section">
-            <div class="container">
-              <div class="filtered-header">
-                <div class="header-info">
-                  <button class="back-btn" (click)="filterByCategory(null)">
-                    <span class="material-symbols-outlined">arrow_back</span>
-                  </button>
-                  <h2 [style.color]="selectedCategory()?.color || 'inherit'">
-                    @if (selectedCategory()?.icon) {
-                      <span class="material-symbols-outlined" style="margin-right: 8px;">{{ selectedCategory()!.icon }}</span>
-                    }
-                    {{ selectedCategory()?.name }}
-                  </h2>
-                  <span class="results-count">{{ filteredPosts().length }} resultados</span>
-                </div>
-              </div>
-
-              <div class="posts-grid">
-                @for (post of filteredPosts(); track post.id) {
-                  <app-post-card [post]="post" [blogSlug]="blogSlug" />
-                } @empty {
-                  <div class="empty-state">
-                    <span class="material-symbols-outlined">search_off</span>
-                    <h3>Nenhum post encontrado</h3>
-                    <p>Não há posts na categoria "{{ selectedCategory()?.name }}".</p>
-                    <button (click)="filterByCategory(null)">Ver todos os posts</button>
-                  </div>
-                }
+                <button class="carousel-nav next" (click)="scrollCarousel(carousel, 1)" [class.hidden]="isAtEnd(carousel)">
+                  <span class="material-symbols-outlined">chevron_right</span>
+                </button>
               </div>
             </div>
           </section>
         }
 
-        <!-- Latest Posts (when no category selected) -->
-        @if (!selectedCategory() && posts().length > 0) {
+        <!-- Latest Posts (if no categories) -->
+        @if (categorySections().length === 0 && posts().length > 0) {
           <section class="latest-section">
             <div class="container">
               <div class="section-header">
                 <div class="header-left">
                   <span class="section-icon material-symbols-outlined">schedule</span>
-                  <h2>{{ categorySections().length > 0 ? 'Últimas Publicações' : 'Todos os Posts' }}</h2>
+                  <div class="header-text">
+                    <h2>Últimas Publicações</h2>
+                  </div>
                 </div>
-                @if (pagination() && pagination()!.totalPages > 1) {
-                  <a routerLink="/posts" class="see-all">
-                    Ver arquivo completo
-                    <span class="material-symbols-outlined">chevron_right</span>
-                  </a>
-                }
               </div>
               
               <div class="posts-grid">
-                @for (post of (categorySections().length > 0 ? latestPosts() : posts()); track post.id) {
+                @for (post of posts(); track post.id) {
                   <app-post-card [post]="post" [blogSlug]="blogSlug" />
                 }
               </div>
@@ -264,20 +209,17 @@ interface CategorySection {
           </section>
         }
 
-        <!-- Trending Tags -->
-        @if (trendingTags().length > 0 && !selectedCategory()) {
-          <section class="trending-section">
+        <!-- CTA Section -->
+        @if (heroCtaText()) {
+          <section class="cta-section">
             <div class="container">
-              <div class="trending-header">
-                <span class="material-symbols-outlined">trending_up</span>
-                <h3>Trending Topics</h3>
-              </div>
-              <div class="trending-tags">
-                @for (tag of trendingTags(); track tag) {
-                  <button class="trending-tag" (click)="filterByCategory(tag)">
-                    #{{ tag }}
-                  </button>
-                }
+              <div class="cta-content">
+                <h2>{{ ctaTitle() || 'Explore mais conteúdos' }}</h2>
+                <p>{{ ctaDescription() || 'Descubra posts sobre diversos temas' }}</p>
+                <a [href]="heroCtaUrl()" class="cta-btn">
+                  {{ heroCtaText() }}
+                  <span class="material-symbols-outlined">arrow_forward</span>
+                </a>
               </div>
             </div>
           </section>
@@ -288,7 +230,7 @@ interface CategorySection {
   styles: `
     .home-page {
       min-height: 100vh;
-      background: var(--background-color, #f5f7fa);
+      background: var(--background-color, #f8f9fa);
     }
 
     .container {
@@ -297,18 +239,19 @@ interface CategorySection {
       padding: 0 var(--spacing-lg, 1.5rem);
     }
 
-    /* Hero Banner */
-    .hero-banner {
+    /* Hero Section */
+    .hero-section {
       position: relative;
-      min-height: 350px;
+      min-height: 400px;
       display: flex;
       align-items: center;
-      background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+      justify-content: center;
+      background: var(--gradient-primary, linear-gradient(135deg, var(--primary-color, #667eea) 0%, var(--secondary-color, #764ba2) 100%));
       color: white;
-      overflow: hidden;
+      padding: var(--spacing-xxl, 4rem) var(--spacing-lg, 1.5rem);
 
       &.has-image {
-        min-height: 450px;
+        min-height: 500px;
       }
     }
 
@@ -323,88 +266,219 @@ interface CategorySection {
     .hero-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, rgba(102, 126, 234, 0.9) 0%, rgba(118, 75, 162, 0.85) 100%);
+      background: linear-gradient(135deg, rgba(var(--primary-color-rgb, 102, 126, 234), 0.9) 0%, rgba(var(--secondary-color-rgb, 118, 75, 162), 0.85) 100%);
       z-index: 2;
     }
 
     .hero-content {
       position: relative;
       z-index: 3;
+      text-align: center;
       max-width: 700px;
-      padding: var(--spacing-xl, 2rem);
-      padding-left: 5%;
-    }
-
-    .hero-badge {
-      display: inline-block;
-      padding: 0.4rem 1rem;
-      background: rgba(255, 255, 255, 0.2);
-      backdrop-filter: blur(10px);
-      border-radius: 50px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: var(--spacing-md, 1rem);
+      width: 100%;
     }
 
     .hero-content h1 {
-      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-size: clamp(2rem, 5vw, 3.5rem);
       font-weight: 800;
       margin: 0 0 var(--spacing-md, 1rem);
       line-height: 1.2;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     }
 
-    .hero-content p {
-      font-size: 1.1rem;
-      opacity: 0.9;
-      margin: 0 0 var(--spacing-lg, 1.5rem);
+    .hero-subtitle {
+      font-size: 1.15rem;
+      opacity: 0.95;
+      margin: 0 0 var(--spacing-xl, 2rem);
       line-height: 1.6;
     }
 
-    .hero-cta-btn {
-      display: inline-flex;
+    /* Search */
+    .search-container {
+      position: relative;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .search-box {
+      display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.875rem 1.75rem;
       background: white;
-      color: var(--primary-color, #667eea);
-      text-decoration: none;
-      border-radius: 50px;
-      font-weight: 700;
-      font-size: 0.95rem;
+      border-radius: 60px;
+      padding: 0.75rem 1.5rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
       transition: all 0.3s;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+
+      &.has-results {
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      }
+    }
+
+    .search-icon {
+      color: var(--text-muted, #888);
+      font-size: 1.5rem;
+      margin-right: 0.75rem;
+    }
+
+    .search-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 1.1rem;
+      color: var(--text-color, #1a1a2e);
+      background: transparent;
+
+      &::placeholder {
+        color: var(--text-muted, #aaa);
+      }
+    }
+
+    .clear-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: var(--background-color, #f0f0f0);
+      border-radius: 50%;
+      cursor: pointer;
+      color: var(--text-secondary, #666);
+      transition: all 0.2s;
 
       &:hover {
-        transform: translateY(-3px) scale(1.02);
-        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        background: var(--error-color, #dc3545);
+        color: white;
+      }
+
+      span {
+        font-size: 1.1rem;
+      }
+    }
+
+    .search-spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border-color, #e0e0e0);
+      border-top-color: var(--primary-color, #667eea);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-left: 0.75rem;
+    }
+
+    .search-results {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: white;
+      border-radius: 0 0 20px 20px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+      max-height: 400px;
+      overflow-y: auto;
+      z-index: 100;
+    }
+
+    .search-result-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      text-decoration: none;
+      color: inherit;
+      transition: background 0.2s;
+      border-bottom: 1px solid var(--border-color, #f0f0f0);
+
+      &:hover {
+        background: var(--background-color, #f8f9fa);
+      }
+
+      &:last-of-type {
+        border-bottom: none;
+      }
+    }
+
+    .result-image {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--background-color, #f0f0f0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      span {
+        font-size: 1.5rem;
+        color: var(--text-muted, #aaa);
+      }
+    }
+
+    .result-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .result-title {
+      display: block;
+      font-weight: 600;
+      color: var(--text-color, #1a1a2e);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-category {
+      display: inline-block;
+      font-size: 0.75rem;
+      color: var(--primary-color, #667eea);
+      background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
+      padding: 0.2rem 0.6rem;
+      border-radius: 50px;
+      margin-top: 0.25rem;
+    }
+
+    .see-all-results {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1rem;
+      text-decoration: none;
+      color: var(--primary-color, #667eea);
+      font-weight: 600;
+      border-top: 1px solid var(--border-color, #f0f0f0);
+      transition: background 0.2s;
+
+      &:hover {
+        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
       }
 
       span {
         font-size: 1.2rem;
-        transition: transform 0.3s;
-      }
-
-      &:hover span {
-        transform: translateX(4px);
       }
     }
 
-    /* Quick Categories Bar */
+    /* Quick Categories */
     .quick-categories {
       background: var(--surface-color, white);
-      border-bottom: 1px solid var(--border-color, #e0e0e0);
-      padding: var(--spacing-md, 1rem) 0;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      padding: var(--spacing-lg, 1.5rem) 0;
+      border-bottom: 1px solid var(--border-color, #e8e8e8);
     }
 
     .categories-scroll {
       display: flex;
-      gap: 0.75rem;
+      gap: 1rem;
       overflow-x: auto;
-      padding: 0.25rem;
+      padding: 0.5rem 0;
       scrollbar-width: none;
 
       &::-webkit-scrollbar {
@@ -412,286 +486,53 @@ interface CategorySection {
       }
     }
 
-    .category-chip {
+    .category-pill {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.65rem 1.25rem;
-      background: var(--background-color, #f5f7fa);
-      border: 2px solid transparent;
+      gap: 0.6rem;
+      padding: 0.6rem 1.25rem;
+      background: var(--background-color, #f8f9fa);
       border-radius: 50px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text-secondary, #666);
-      cursor: pointer;
+      text-decoration: none;
+      color: var(--text-color, #1a1a2e);
       white-space: nowrap;
       transition: all 0.2s;
-
-      span {
-        font-size: 1.1rem;
-      }
+      border: 2px solid transparent;
 
       &:hover {
-        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
-        color: var(--primary-color, #667eea);
-        border-color: var(--primary-color, #667eea);
-      }
-
-      &.active {
-        background: var(--primary-color, #667eea);
+        background: var(--pill-color);
         color: white;
-        border-color: var(--primary-color, #667eea);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px color-mix(in srgb, var(--pill-color) 30%, transparent);
       }
     }
 
-    /* Spotlight Section */
-    .spotlight-section {
-      padding: var(--spacing-xl, 2rem) 0;
-      background: var(--surface-color, white);
+    .pill-image {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
     }
 
-    .spotlight-grid {
-      display: grid;
-      grid-template-columns: 1.6fr 1fr;
-      gap: var(--spacing-lg, 1.5rem);
+    .pill-icon {
+      font-size: 1.25rem;
+      color: var(--pill-color);
     }
 
-    .spotlight-main {
-      .spotlight-link {
-        display: block;
-        border-radius: 16px;
-        overflow: hidden;
-        background: var(--surface-color, white);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        text-decoration: none;
-        color: inherit;
-        transition: all 0.3s;
-
-        &:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-        }
-      }
-
-      .spotlight-image {
-        position: relative;
-        height: 320px;
-        overflow: hidden;
-
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          transition: transform 0.5s;
-        }
-
-        .placeholder-bg {
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
-          
-          span {
-            font-size: 5rem;
-            color: white;
-            opacity: 0.5;
-          }
-        }
-      }
-
-      &:hover .spotlight-image img {
-        transform: scale(1.05);
-      }
-
-      .spotlight-badges {
-        position: absolute;
-        top: 1rem;
-        left: 1rem;
-        display: flex;
-        gap: 0.5rem;
-      }
-
-      .badge {
-        padding: 0.4rem 0.8rem;
-        border-radius: 6px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-
-        &.hot {
-          background: #ff4757;
-          color: white;
-        }
-
-        &.category {
-          background: rgba(0, 0, 0, 0.7);
-          color: white;
-        }
-      }
-
-      .spotlight-content {
-        padding: var(--spacing-lg, 1.5rem);
-
-        h2 {
-          font-size: 1.5rem;
-          font-weight: 700;
-          margin: 0 0 0.75rem;
-          color: var(--text-color, #1a1a2e);
-          line-height: 1.3;
-        }
-
-        p {
-          color: var(--text-secondary, #666);
-          margin: 0 0 1rem;
-          line-height: 1.6;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-      }
-
-      .spotlight-meta {
-        display: flex;
-        gap: 1.5rem;
-        margin-bottom: 1rem;
-        font-size: 0.85rem;
-        color: var(--text-muted, #888);
-
-        span {
-          display: flex;
-          align-items: center;
-          gap: 0.35rem;
-        }
-
-        .material-symbols-outlined {
-          font-size: 1rem;
-        }
-      }
-
-      .read-more {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--primary-color, #667eea);
-        font-weight: 600;
-        font-size: 0.95rem;
-
-        span {
-          font-size: 1.1rem;
-          transition: transform 0.2s;
-        }
-      }
-
-      &:hover .read-more span {
-        transform: translateX(4px);
-      }
+    .category-pill:hover .pill-icon {
+      color: white;
     }
 
-    .spotlight-side {
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-md, 1rem);
-    }
-
-    .spotlight-card {
-      flex: 1;
-
-      .card-link {
-        display: flex;
-        gap: 1rem;
-        padding: 1rem;
-        background: var(--surface-color, white);
-        border-radius: 12px;
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-        text-decoration: none;
-        color: inherit;
-        transition: all 0.2s;
-        height: 100%;
-
-        &:hover {
-          transform: translateX(6px);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-        }
-      }
-
-      .card-image {
-        position: relative;
-        width: 110px;
-        height: 85px;
-        border-radius: 8px;
-        overflow: hidden;
-        flex-shrink: 0;
-
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-        }
-
-        .placeholder-bg {
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
-          
-          span {
-            font-size: 2rem;
-            color: white;
-            opacity: 0.6;
-          }
-        }
-
-        .card-badge {
-          position: absolute;
-          top: 0.4rem;
-          left: 0.4rem;
-          padding: 0.2rem 0.5rem;
-          background: rgba(0, 0, 0, 0.7);
-          color: white;
-          border-radius: 4px;
-          font-size: 0.65rem;
-          font-weight: 600;
-          text-transform: uppercase;
-        }
-      }
-
-      .card-content {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        min-width: 0;
-
-        h3 {
-          font-size: 0.95rem;
-          font-weight: 600;
-          margin: 0 0 0.4rem;
-          color: var(--text-color, #1a1a2e);
-          line-height: 1.4;
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        .card-date {
-          font-size: 0.8rem;
-          color: var(--text-muted, #888);
-        }
-      }
+    .pill-name {
+      font-weight: 600;
+      font-size: 0.9rem;
     }
 
     /* Category Sections */
     .category-section {
       padding: var(--spacing-xl, 2rem) 0;
-      border-bottom: 1px solid var(--border-color, #e0e0e0);
 
-      &:nth-child(even) {
+      &:nth-child(odd) {
         background: var(--surface-color, white);
       }
     }
@@ -701,46 +542,60 @@ interface CategorySection {
       justify-content: space-between;
       align-items: center;
       margin-bottom: var(--spacing-lg, 1.5rem);
+      flex-wrap: wrap;
+      gap: 1rem;
     }
 
     .header-left {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 1rem;
+    }
 
-      .section-icon {
-        font-size: 1.75rem;
-        color: var(--primary-color, #667eea);
-      }
+    .section-image {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
 
-      h2 {
-        font-size: 1.4rem;
-        font-weight: 700;
-        color: var(--text-color, #1a1a2e);
-        margin: 0;
-      }
+    .section-icon {
+      font-size: 2.25rem;
+      padding: 0.75rem;
+      background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
+      border-radius: 14px;
+    }
 
-      .post-count {
-        padding: 0.25rem 0.75rem;
-        background: var(--background-color, #f5f7fa);
-        color: var(--text-muted, #888);
-        border-radius: 50px;
-        font-size: 0.8rem;
-        font-weight: 500;
-      }
+    .header-text h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-color, #1a1a2e);
+      margin: 0;
+    }
+
+    .section-description {
+      font-size: 0.9rem;
+      color: var(--text-secondary, #666);
+      margin: 0.25rem 0 0;
+      max-width: 400px;
     }
 
     .see-all {
       display: flex;
       align-items: center;
       gap: 0.25rem;
-      color: var(--primary-color, #667eea);
+      color: var(--section-color, var(--primary-color, #667eea));
       text-decoration: none;
       font-weight: 600;
       font-size: 0.95rem;
-      transition: gap 0.2s;
+      padding: 0.5rem 1rem;
+      border-radius: 50px;
+      transition: all 0.2s;
 
       &:hover {
+        background: var(--section-color, var(--primary-color, #667eea));
+        color: white;
         gap: 0.5rem;
       }
 
@@ -749,60 +604,68 @@ interface CategorySection {
       }
     }
 
+    /* Carousel */
     .posts-carousel {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: var(--spacing-lg, 1.5rem);
+      position: relative;
     }
 
-    /* Filtered Section */
-    .filtered-section {
-      padding: var(--spacing-xl, 2rem) 0;
-    }
-
-    .filtered-header {
-      margin-bottom: var(--spacing-lg, 1.5rem);
-    }
-
-    .header-info {
+    .carousel-track {
       display: flex;
-      align-items: center;
-      gap: 1rem;
+      gap: var(--spacing-lg, 1.5rem);
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      padding: 0.5rem 0;
 
-      h2 {
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: var(--text-color, #1a1a2e);
-        margin: 0;
-      }
-
-      .results-count {
-        padding: 0.35rem 1rem;
-        background: var(--primary-color-light, rgba(102, 126, 234, 0.1));
-        color: var(--primary-color, #667eea);
-        border-radius: 50px;
-        font-size: 0.85rem;
-        font-weight: 600;
+      &::-webkit-scrollbar {
+        display: none;
       }
     }
 
-    .back-btn {
+    .carousel-item {
+      flex: 0 0 300px;
+      min-width: 300px;
+    }
+
+    .carousel-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface-color, white);
+      border: 1px solid var(--border-color, #e0e0e0);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 40px;
-      height: 40px;
-      background: var(--surface-color, white);
-      border: 1px solid var(--border-color, #e0e0e0);
-      border-radius: 10px;
-      cursor: pointer;
-      color: var(--text-color, #1a1a2e);
+      z-index: 10;
       transition: all 0.2s;
 
       &:hover {
-        background: var(--primary-color, #667eea);
-        border-color: var(--primary-color, #667eea);
+        background: var(--section-color, var(--primary-color, #667eea));
+        border-color: var(--section-color, var(--primary-color, #667eea));
         color: white;
+        transform: translateY(-50%) scale(1.1);
+      }
+
+      &.prev {
+        left: -24px;
+      }
+
+      &.next {
+        right: -24px;
+      }
+
+      &.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      span {
+        font-size: 1.5rem;
       }
     }
 
@@ -818,52 +681,52 @@ interface CategorySection {
       gap: var(--spacing-xl, 2rem);
     }
 
-    /* Trending Section */
-    .trending-section {
-      padding: var(--spacing-lg, 1.5rem) 0;
-      background: var(--gradient-primary, linear-gradient(135deg, #667eea 0%, #764ba2 100%));
+    /* CTA Section */
+    .cta-section {
+      padding: var(--spacing-xxl, 4rem) 0;
+      background: var(--gradient-primary, linear-gradient(135deg, var(--primary-color, #667eea) 0%, var(--secondary-color, #764ba2) 100%));
+      text-align: center;
+      color: white;
     }
 
-    .trending-header {
-      display: flex;
+    .cta-content h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 0.5rem;
+    }
+
+    .cta-content p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+      margin: 0 0 var(--spacing-lg, 1.5rem);
+    }
+
+    .cta-btn {
+      display: inline-flex;
       align-items: center;
-      gap: 0.75rem;
-      margin-bottom: var(--spacing-md, 1rem);
-      color: white;
-
-      span {
-        font-size: 1.5rem;
-      }
-
-      h3 {
-        font-size: 1.1rem;
-        font-weight: 700;
-        margin: 0;
-      }
-    }
-
-    .trending-tags {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    .trending-tag {
-      padding: 0.5rem 1.25rem;
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      gap: 0.5rem;
+      padding: 1rem 2rem;
+      background: white;
+      color: var(--primary-color, #667eea);
+      text-decoration: none;
       border-radius: 50px;
-      color: white;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
+      font-weight: 700;
+      font-size: 1rem;
+      transition: all 0.3s;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 
       &:hover {
-        background: white;
-        color: var(--primary-color, #667eea);
-        transform: translateY(-2px);
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+      }
+
+      span {
+        font-size: 1.2rem;
+        transition: transform 0.3s;
+      }
+
+      &:hover span {
+        transform: translateX(4px);
       }
     }
 
@@ -912,46 +775,6 @@ interface CategorySection {
       font-size: 0.9rem;
       font-weight: 500;
       color: var(--text-secondary, #666);
-    }
-
-    /* Empty State */
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: var(--spacing-xxl, 4rem) var(--spacing-xl, 2rem);
-
-      span {
-        font-size: 4rem;
-        color: var(--text-muted, #888);
-        opacity: 0.4;
-      }
-
-      h3 {
-        font-size: 1.25rem;
-        margin: var(--spacing-md, 1rem) 0 0.5rem;
-        color: var(--text-color, #1a1a2e);
-      }
-
-      p {
-        color: var(--text-muted, #888);
-        margin: 0 0 var(--spacing-lg, 1.5rem);
-      }
-
-      button {
-        padding: 0.75rem 1.5rem;
-        background: var(--primary-color, #667eea);
-        color: white;
-        border: none;
-        border-radius: 50px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s;
-
-        &:hover {
-          background: var(--secondary-color, #764ba2);
-          transform: translateY(-2px);
-        }
-      }
     }
 
     /* Loading & Error */
@@ -1014,54 +837,50 @@ interface CategorySection {
 
     /* Responsive */
     @media (max-width: 1024px) {
-      .spotlight-grid {
-        grid-template-columns: 1fr;
+      .carousel-nav {
+        display: none;
       }
 
-      .spotlight-side {
-        flex-direction: row;
-        overflow-x: auto;
-        gap: 1rem;
-        padding-bottom: 0.5rem;
-      }
-
-      .spotlight-card {
+      .carousel-item {
         flex: 0 0 280px;
+        min-width: 280px;
       }
     }
 
     @media (max-width: 768px) {
-      .hero-content {
-        padding: var(--spacing-lg, 1.5rem);
-        text-align: center;
-        padding-left: var(--spacing-lg, 1.5rem);
+      .hero-section {
+        min-height: 350px;
+        padding: var(--spacing-xl, 2rem) var(--spacing-md, 1rem);
       }
 
-      .spotlight-main .spotlight-image {
-        height: 220px;
+      .hero-content h1 {
+        font-size: 1.75rem;
       }
 
-      .spotlight-side {
-        flex-direction: column;
+      .hero-subtitle {
+        font-size: 1rem;
       }
 
-      .spotlight-card {
-        flex: 1;
+      .search-box {
+        padding: 0.5rem 1rem;
       }
 
       .section-header {
         flex-direction: column;
         align-items: flex-start;
-        gap: 0.75rem;
       }
 
-      .posts-grid,
-      .posts-carousel {
-        grid-template-columns: 1fr;
-      }
-
-      .header-info {
+      .header-left {
         flex-wrap: wrap;
+      }
+
+      .carousel-item {
+        flex: 0 0 260px;
+        min-width: 260px;
+      }
+
+      .posts-grid {
+        grid-template-columns: 1fr;
       }
     }
   `,
@@ -1070,6 +889,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly analytics = inject(AnalyticsService);
   private readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly searchSubject = new Subject<string>();
 
   readonly blogSlug = environment.defaultBlogSlug;
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
@@ -1079,160 +900,69 @@ export class HomeComponent implements OnInit, OnDestroy {
   readonly currentPage = signal(0);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
-  readonly selectedCategory = signal<CategoryResponse | null>(null);
+
+  // Search
+  readonly searchQuery = signal('');
+  readonly searchResults = signal<PostSummaryResponse[]>([]);
+  readonly isSearching = signal(false);
+  readonly showSearchResults = signal(false);
 
   // Hero config from variables
-  readonly heroEnabled = computed(() => this.getVariable('--hero-enabled') !== 'false');
   readonly heroTitle = computed(() => this.getVariable('--hero-title') || this.blogConfig()?.blogName || 'Bem-vindo');
-  readonly heroSubtitle = computed(() => this.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis sobre os melhores produtos');
+  readonly heroSubtitle = computed(() => this.getVariable('--hero-subtitle') || 'Descubra conteúdos incríveis');
   readonly heroBgImage = computed(() => this.getVariable('--hero-bg-image'));
   readonly heroCtaText = computed(() => this.getVariable('--hero-cta-text'));
   readonly heroCtaUrl = computed(() => this.getVariable('--hero-cta-url') || '#posts');
+  readonly ctaTitle = computed(() => this.getVariable('--cta-title'));
+  readonly ctaDescription = computed(() => this.getVariable('--cta-description'));
 
-  // Featured posts (top 4)
-  readonly featuredPosts = computed(() => {
-    const featured = this.posts().filter(p => p.featured);
-    if (featured.length >= 4) return featured.slice(0, 4);
-    // Fill with non-featured posts if not enough featured
-    const remaining = this.posts().filter(p => !p.featured);
-    return [...featured, ...remaining].slice(0, 4);
-  });
-
-  // All unique categories from posts (fallback)
-  readonly categories = computed(() => {
-    const uniqueCategories = new Set<string>();
-    this.posts().forEach(post => {
-      if (post.categories) {
-        post.categories.forEach(cat => uniqueCategories.add(cat));
-      }
-    });
-    return Array.from(uniqueCategories).sort();
-  });
-
-  // Posts grouped by category (for store-like sections)
+  // Posts grouped by category
   readonly categorySections = computed((): CategorySection[] => {
     const apiCats = this.apiCategories();
     
-    // Use API categories if available
-    if (apiCats.length > 0) {
-      return apiCats
-        .filter(cat => cat.active)
-        .map(category => {
-          const categoryPosts = this.posts().filter(post =>
-            post.categories?.includes(category.name)
-          );
-          return { category, posts: categoryPosts };
-        })
-        .filter(section => section.posts.length >= 1) // Show sections with posts
-        .sort((a, b) => {
-          // Sort by displayOrder first, then by post count
-          if (a.category.displayOrder !== b.category.displayOrder) {
-            return a.category.displayOrder - b.category.displayOrder;
-          }
-          return b.posts.length - a.posts.length;
-        })
-        .slice(0, 6); // Max 6 category sections
-    }
+    if (apiCats.length === 0) return [];
 
-    // Fallback to extracting from posts
-    const categoryMap = new Map<string, PostSummaryResponse[]>();
-    
-    this.posts().forEach(post => {
-      if (post.categories) {
-        post.categories.forEach(cat => {
-          const existing = categoryMap.get(cat) || [];
-          if (!existing.find(p => p.id === post.id)) {
-            existing.push(post);
-            categoryMap.set(cat, existing);
-          }
-        });
+    return apiCats
+      .filter(cat => cat.active && cat.forPosts)
+      .map(category => {
+        const categoryPosts = this.posts().filter(post =>
+          post.categories?.includes(category.name)
+        );
+        return { category, posts: categoryPosts };
+      })
+      .filter(section => section.posts.length >= 1)
+      .sort((a, b) => {
+        if (a.category.displayOrder !== b.category.displayOrder) {
+          return a.category.displayOrder - b.category.displayOrder;
+        }
+        return b.posts.length - a.posts.length;
+      });
+  });
+
+  constructor() {
+    // Setup search with debounce
+    this.searchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(query => {
+        if (!query || query.length < 2) {
+          this.searchResults.set([]);
+          this.isSearching.set(false);
+          return of(null);
+        }
+        this.isSearching.set(true);
+        return this.publicApi.searchPosts(this.blogSlug, { q: query, size: 5 }).pipe(
+          catchError(() => of({ content: [] }))
+        );
+      }),
+      takeUntilDestroyed()
+    ).subscribe(response => {
+      if (response) {
+        this.searchResults.set(response.content || []);
       }
+      this.isSearching.set(false);
     });
-
-    // Create fallback category objects
-    return Array.from(categoryMap.entries())
-      .map(([name, posts]) => ({
-        category: {
-          id: name,
-          name,
-          slug: name.toLowerCase(),
-          description: null,
-          icon: this.getCategoryIcon(name),
-          color: null,
-          imageId: null,
-          imageUrl: null,
-          displayOrder: 0,
-          active: true,
-          featured: false,
-          postCount: posts.length,
-          createdAt: '',
-          updatedAt: ''
-        } as CategoryResponse,
-        posts
-      }))
-      .filter(section => section.posts.length >= 2)
-      .sort((a, b) => b.posts.length - a.posts.length)
-      .slice(0, 5);
-  });
-
-  // Filtered posts when category is selected
-  readonly filteredPosts = computed(() => {
-    const category = this.selectedCategory();
-    if (!category) return [];
-    
-    return this.posts().filter(post => 
-      post.categories?.includes(category.name)
-    );
-  });
-
-  // Latest posts (excluding featured if we have enough)
-  readonly latestPosts = computed(() => {
-    const allPosts = this.posts();
-    // If we have category sections, skip featured posts
-    if (this.categorySections().length > 0 && allPosts.length > 4) {
-      return allPosts.slice(4, 16);
-    }
-    // If no categories, show all posts (excluding just the spotlight if we have 4+)
-    if (allPosts.length >= 4) {
-      return allPosts.slice(4);
-    }
-    // If very few posts, show all of them
-    return allPosts;
-  });
-
-  // Trending tags - use API categories if available
-  readonly trendingTags = computed<Array<CategoryResponse | { id: string; name: string; slug: string; color: null }>>(() => {
-    const apiCats = this.apiCategories();
-    if (apiCats.length > 0) {
-      return apiCats.slice(0, 8);
-    }
-    return this.categories().slice(0, 8).map(name => ({
-      id: name,
-      name,
-      slug: name.toLowerCase(),
-      color: null
-    }));
-  });
-
-  // Category icons mapping
-  private readonly categoryIcons: Record<string, string> = {
-    'tecnologia': 'devices',
-    'beleza': 'spa',
-    'saúde': 'health_and_safety',
-    'casa': 'home',
-    'moda': 'checkroom',
-    'esporte': 'sports_soccer',
-    'games': 'sports_esports',
-    'livros': 'menu_book',
-    'música': 'music_note',
-    'viagem': 'flight',
-    'comida': 'restaurant',
-    'pets': 'pets',
-    'kids': 'child_care',
-    'auto': 'directions_car',
-    'jardim': 'yard',
-    'default': 'category'
-  };
+  }
 
   ngOnInit(): void {
     this.loadBlogConfig();
@@ -1261,7 +991,6 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.apiCategories.set(categories);
       },
       error: () => {
-        // Fallback to extracting from posts
         console.warn('Could not load categories from API');
       },
     });
@@ -1272,7 +1001,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.currentPage.set(page);
 
-    this.publicApi.getPosts(this.blogSlug, page, 24).subscribe({
+    this.publicApi.getPosts(this.blogSlug, page, 50).subscribe({
       next: (response) => {
         this.posts.set(response.content);
         this.pagination.set(response);
@@ -1284,6 +1013,23 @@ export class HomeComponent implements OnInit, OnDestroy {
         console.error(err);
       },
     });
+  }
+
+  onSearchInput(query: string): void {
+    this.searchQuery.set(query);
+    this.searchSubject.next(query);
+    this.showSearchResults.set(true);
+  }
+
+  onSearchBlur(): void {
+    // Delay to allow click on results
+    setTimeout(() => this.showSearchResults.set(false), 200);
+  }
+
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.searchResults.set([]);
+    this.showSearchResults.set(false);
   }
 
   private getVariable(key: string): string {
@@ -1298,14 +1044,22 @@ export class HomeComponent implements OnInit, OnDestroy {
     return `${environment.apiUrl}/api/v1/files/${fileId}/download`;
   }
 
-  getCategoryIcon(category: string): string {
-    const normalized = category.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return this.categoryIcons[normalized] || this.categoryIcons['default'];
+  scrollCarousel(carousel: HTMLElement, direction: number): void {
+    const track = carousel.querySelector('.carousel-track') as HTMLElement;
+    if (track) {
+      const scrollAmount = 320 * direction;
+      track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
   }
 
-  filterByCategory(category: CategoryResponse | { id: string; name: string; slug: string; color: null } | null): void {
-    this.selectedCategory.set(category as CategoryResponse | null);
-    // Scroll to top when filtering
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  isAtStart(carousel: HTMLElement): boolean {
+    const track = carousel.querySelector('.carousel-track') as HTMLElement;
+    return track ? track.scrollLeft <= 0 : true;
+  }
+
+  isAtEnd(carousel: HTMLElement): boolean {
+    const track = carousel.querySelector('.carousel-track') as HTMLElement;
+    if (!track) return true;
+    return track.scrollLeft + track.clientWidth >= track.scrollWidth - 10;
   }
 }

@@ -37,6 +37,24 @@ export class PublicApiService {
     );
   }
 
+  searchPosts(blogSlug: string, options?: { q?: string; categoryId?: string; page?: number; size?: number }): Observable<PageResponse<PostSummaryResponse>> {
+    let params = new HttpParams()
+      .set('page', (options?.page ?? 0).toString())
+      .set('size', (options?.size ?? 10).toString());
+    
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    if (options?.categoryId) {
+      params = params.set('categoryId', options.categoryId);
+    }
+    
+    return this.http.get<PageResponse<PostSummaryResponse>>(
+      `${this.baseUrl}/posts/${blogSlug}/search`,
+      { params }
+    );
+  }
+
   getPost(blogSlug: string, postSlug: string): Observable<PostResponse> {
     return this.http.get<PostResponse>(`${this.baseUrl}/posts/${blogSlug}/${postSlug}`);
   }

@@ -31,6 +31,8 @@ public class UpdateCategoryRequest {
 
     private UUID imageId;
 
+    private Boolean removeImage;
+
     private Integer displayOrder;
 
     private Boolean active;

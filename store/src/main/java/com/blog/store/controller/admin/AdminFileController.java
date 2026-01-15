@@ -2,6 +2,7 @@ package com.blog.store.controller.admin;
 
 import com.blog.store.domain.entity.User;
 import com.blog.store.dto.response.FileResponse;
+import com.blog.store.dto.response.PageResponse;
 import com.blog.store.service.FileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -24,6 +25,16 @@ import java.util.UUID;
 public class AdminFileController {
 
     private final FileService fileService;
+
+    @GetMapping
+    @Operation(summary = "List files", description = "List all files with pagination and optional filters")
+    public ResponseEntity<PageResponse<FileResponse>> getFiles(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String type) {
+        return ResponseEntity.ok(fileService.getFiles(page, size, search, type));
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Upload file", description = "Upload a file (image, video, PDF)")

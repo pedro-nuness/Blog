@@ -16,6 +16,11 @@ export const routes: Routes = [
           import('./features/public/home/home.component').then((m) => m.HomeComponent),
       },
       {
+        path: 'buscar',
+        loadComponent: () =>
+          import('./features/public/search/search.component').then((m) => m.SearchComponent),
+      },
+      {
         path: 'post/:slug',
         loadComponent: () =>
           import('./features/public/post-detail/post-detail.component').then(

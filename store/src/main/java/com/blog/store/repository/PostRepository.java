@@ -75,4 +75,41 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
     // Total views globally
     @Query("SELECT COALESCE(SUM(p.viewCount), 0) FROM Post p")
     long sumTotalViewCount();
+
+    // Search published posts
+    @Query("SELECT p FROM Post p WHERE p.blog.slug = :blogSlug AND p.status = :status " +
+           "AND p.publishedAt <= :now AND " +
+           "(LOWER(p.title) LIKE :search OR LOWER(p.excerpt) LIKE :search)")
+    Page<Post> searchPublishedPosts(
+        @Param("blogSlug") String blogSlug,
+        @Param("status") PostStatus status,
+        @Param("now") Instant now,
+        @Param("search") String search,
+        Pageable pageable
+    );
+
+    // Search published posts by category
+    @Query("SELECT p FROM Post p JOIN p.categories c WHERE p.blog.slug = :blogSlug " +
+           "AND p.status = :status AND p.publishedAt <= :now " +
+           "AND c.id = :categoryId " +
+           "AND (:search IS NULL OR LOWER(p.title) LIKE :search OR LOWER(p.excerpt) LIKE :search)")
+    Page<Post> searchPublishedPostsByCategory(
+        @Param("blogSlug") String blogSlug,
+        @Param("status") PostStatus status,
+        @Param("now") Instant now,
+        @Param("categoryId") UUID categoryId,
+        @Param("search") String search,
+        Pageable pageable
+    );
+
+    // Get published posts by category
+    @Query("SELECT p FROM Post p JOIN p.categories c WHERE p.blog.slug = :blogSlug " +
+           "AND p.status = :status AND p.publishedAt <= :now AND c.id = :categoryId")
+    Page<Post> findPublishedPostsByCategory(
+        @Param("blogSlug") String blogSlug,
+        @Param("status") PostStatus status,
+        @Param("now") Instant now,
+        @Param("categoryId") UUID categoryId,
+        Pageable pageable
+    );
 }

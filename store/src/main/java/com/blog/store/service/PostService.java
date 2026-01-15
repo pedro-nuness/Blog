@@ -47,6 +47,7 @@ public class PostService {
     private final PublicFileRepository publicFileRepository;
     private final BlogService blogService;
     private final PostMapper postMapper;
+    private final FileService fileService;
 
     @Transactional
     public PostResponse createPost(String blogSlug, CreatePostRequest request, User author) {
@@ -130,6 +131,49 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<PostSummaryResponse> searchPublishedPosts(String blogSlug, String query, UUID categoryId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "publishedAt"));
+        Page<Post> postPage;
+        
+        String searchTerm = query != null && !query.isBlank() ? "%" + query.toLowerCase() + "%" : null;
+        
+        if (categoryId != null && searchTerm != null) {
+            // Search with category filter
+            postPage = postRepository.searchPublishedPostsByCategory(
+                blogSlug, PostStatus.PUBLISHED, Instant.now(), categoryId, searchTerm, pageable);
+        } else if (categoryId != null) {
+            // Category filter only
+            postPage = postRepository.findPublishedPostsByCategory(
+                blogSlug, PostStatus.PUBLISHED, Instant.now(), categoryId, pageable);
+        } else if (searchTerm != null) {
+            // Search only
+            postPage = postRepository.searchPublishedPosts(
+                blogSlug, PostStatus.PUBLISHED, Instant.now(), searchTerm, pageable);
+        } else {
+            // No filters - return all
+            postPage = postRepository.findPublishedPostsByBlogSlug(
+                blogSlug, PostStatus.PUBLISHED, Instant.now(), pageable);
+        }
+
+        log.info("searchPublishedPosts for blog '{}' with query='{}' categoryId={} - Found {} posts", 
+                 blogSlug, query, categoryId, postPage.getTotalElements());
+
+        List<PostSummaryResponse> content = postPage.getContent().stream()
+                .map(postMapper::toSummaryResponse)
+                .collect(Collectors.toList());
+
+        return PageResponse.<PostSummaryResponse>builder()
+                .content(content)
+                .page(postPage.getNumber())
+                .size(postPage.getSize())
+                .totalElements(postPage.getTotalElements())
+                .totalPages(postPage.getTotalPages())
+                .first(postPage.isFirst())
+                .last(postPage.isLast())
+                .build();
+    }
+
+    @Transactional(readOnly = true)
     public PageResponse<PostResponse> getPostsForAdmin(String blogSlug, int page, int size) {
         Blog blog = blogService.findBlogBySlug(blogSlug);
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
@@ -157,6 +201,10 @@ public class PostService {
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "slug", postSlug));
 
         log.info("Updating post '{}' - Current status: {}, publishedAt: {}", postSlug, post.getStatus(), post.getPublishedAt());
+
+        // Track old featured image for potential deletion
+        UUID oldFeaturedImageId = post.getFeaturedImage() != null ? post.getFeaturedImage().getFileId() : null;
+        boolean shouldDeleteOldImage = false;
 
         if (request.getTitle() != null) {
             post.setTitle(request.getTitle());
@@ -198,10 +246,19 @@ public class PostService {
         if (request.getSeoMetadata() != null) {
             post.setSeoMetadata(request.getSeoMetadata());
         }
-        if (request.getFeaturedImageId() != null) {
-            PublicFile featuredImage = publicFileRepository.findById(request.getFeaturedImageId())
-                    .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getFeaturedImageId()));
-            post.setFeaturedImage(featuredImage);
+
+        // Handle featured image removal
+        if (Boolean.TRUE.equals(request.getRemoveFeaturedImage())) {
+            post.setFeaturedImage(null);
+            shouldDeleteOldImage = oldFeaturedImageId != null;
+        } else if (request.getFeaturedImageId() != null) {
+            // Handle featured image change
+            if (!request.getFeaturedImageId().equals(oldFeaturedImageId)) {
+                PublicFile featuredImage = publicFileRepository.findById(request.getFeaturedImageId())
+                        .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getFeaturedImageId()));
+                post.setFeaturedImage(featuredImage);
+                shouldDeleteOldImage = oldFeaturedImageId != null;
+            }
         }
 
         // Handle categories update
@@ -216,6 +273,17 @@ public class PostService {
         }
 
         Post updatedPost = postRepository.save(post);
+
+        // Delete old featured image after successful save
+        if (shouldDeleteOldImage) {
+            try {
+                fileService.deleteFile(oldFeaturedImageId);
+                log.info("Imagem de destaque antiga do post deletada: {}", oldFeaturedImageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem de destaque antiga do post: {}", oldFeaturedImageId, e);
+            }
+        }
+
         log.info("Updated post '{}' in blog '{}' - Final status: {}, publishedAt: {}", postSlug, blogSlug, updatedPost.getStatus(), updatedPost.getPublishedAt());
         return postMapper.toResponse(updatedPost);
     }
@@ -241,8 +309,22 @@ public class PostService {
     public void deletePost(String blogSlug, String postSlug) {
         Post post = postRepository.findByBlogSlugAndSlug(blogSlug, postSlug)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "slug", postSlug));
+        
+        // Track featured image for deletion
+        UUID featuredImageId = post.getFeaturedImage() != null ? post.getFeaturedImage().getFileId() : null;
+        
         postRepository.delete(post);
         log.info("Deleted post '{}' from blog '{}'", postSlug, blogSlug);
+        
+        // Delete associated featured image after post is deleted
+        if (featuredImageId != null) {
+            try {
+                fileService.deleteFile(featuredImageId);
+                log.info("Imagem de destaque do post deletada: {}", featuredImageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem de destaque do post: {}", featuredImageId, e);
+            }
+        }
     }
 
     @Transactional

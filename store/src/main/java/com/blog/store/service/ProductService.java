@@ -57,6 +57,7 @@ public class ProductService {
     private final BlogService blogService;
     private final ProductMapper productMapper;
     private final StoreMapper storeMapper;
+    private final FileService fileService;
 
     // ==================== Product CRUD ====================
 
@@ -138,6 +139,10 @@ public class ProductService {
         Product product = productRepository.findByIdAndBlogId(productId, blog.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
 
+        // Track old image for potential deletion
+        UUID oldImageId = product.getImage() != null ? product.getImage().getFileId() : null;
+        boolean shouldDeleteOldImage = false;
+
         if (request.getName() != null) {
             product.setName(request.getName());
         }
@@ -148,14 +153,19 @@ public class ProductService {
         if (Boolean.TRUE.equals(request.getRemoveImage())) {
             product.setImage(null);
             product.setImageUrl(null);
+            shouldDeleteOldImage = oldImageId != null;
         } else {
             if (request.getImageUrl() != null) {
                 product.setImageUrl(request.getImageUrl());
             }
             if (request.getImageId() != null) {
-                PublicFile image = publicFileRepository.findById(request.getImageId())
-                        .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getImageId()));
-                product.setImage(image);
+                // Handle image change
+                if (!request.getImageId().equals(oldImageId)) {
+                    PublicFile image = publicFileRepository.findById(request.getImageId())
+                            .orElseThrow(() -> new ResourceNotFoundException("File", "id", request.getImageId()));
+                    product.setImage(image);
+                    shouldDeleteOldImage = oldImageId != null;
+                }
             }
         }
         if (request.getBrand() != null) {
@@ -183,6 +193,17 @@ public class ProductService {
         }
 
         Product updatedProduct = productRepository.save(product);
+
+        // Delete old image after successful save
+        if (shouldDeleteOldImage) {
+            try {
+                fileService.deleteFile(oldImageId);
+                log.info("Imagem antiga do produto deletada: {}", oldImageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem antiga do produto: {}", oldImageId, e);
+            }
+        }
+
         log.info("Updated product '{}' in blog '{}'", productId, blogSlug);
         return productMapper.toResponse(updatedProduct);
     }
@@ -192,8 +213,22 @@ public class ProductService {
         Blog blog = blogService.findBlogBySlug(blogSlug);
         Product product = productRepository.findByIdAndBlogId(productId, blog.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "id", productId));
+        
+        // Track image for deletion
+        UUID imageId = product.getImage() != null ? product.getImage().getFileId() : null;
+        
         productRepository.delete(product);
         log.info("Deleted product '{}' from blog '{}'", productId, blogSlug);
+        
+        // Delete associated image after product is deleted
+        if (imageId != null) {
+            try {
+                fileService.deleteFile(imageId);
+                log.info("Imagem do produto deletada: {}", imageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem do produto: {}", imageId, e);
+            }
+        }
     }
 
     // ==================== Post Products ====================

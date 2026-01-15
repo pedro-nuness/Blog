@@ -103,6 +103,15 @@ export class AdminApiService {
   }
 
   // ============ FILES ============
+  getFiles(page: number = 0, size: number = 20, search?: string, type?: string): Observable<PageResponse<FileResponse>> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    if (search) params = params.set('search', search);
+    if (type) params = params.set('type', type);
+    return this.http.get<PageResponse<FileResponse>>(`${this.baseUrl}/files`, { params });
+  }
+
   uploadFile(file: File): Observable<FileResponse> {
     const formData = new FormData();
     formData.append('file', file);

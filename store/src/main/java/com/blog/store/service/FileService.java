@@ -3,6 +3,7 @@ package com.blog.store.service;
 import com.blog.store.domain.entity.PublicFile;
 import com.blog.store.domain.entity.User;
 import com.blog.store.dto.response.FileResponse;
+import com.blog.store.dto.response.PageResponse;
 import com.blog.store.exception.FileStorageException;
 import com.blog.store.exception.InvalidFileException;
 import com.blog.store.exception.ResourceNotFoundException;
@@ -14,6 +15,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -28,6 +33,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -157,6 +163,39 @@ public class FileService {
     public FileResponse getFileResponse(UUID fileId) {
         PublicFile file = getFileMetadata(fileId);
         return fileMapper.toResponse(file);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<FileResponse> getFiles(int page, int size, String search, String mimeTypeFilter) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<PublicFile> filePage;
+        
+        if (search != null && !search.isBlank()) {
+            String searchTerm = "%" + search.toLowerCase() + "%";
+            if (mimeTypeFilter != null && !mimeTypeFilter.isBlank()) {
+                filePage = publicFileRepository.searchByOriginalNameAndMimeType(searchTerm, mimeTypeFilter + "%", pageable);
+            } else {
+                filePage = publicFileRepository.searchByOriginalName(searchTerm, pageable);
+            }
+        } else if (mimeTypeFilter != null && !mimeTypeFilter.isBlank()) {
+            filePage = publicFileRepository.findByMimeTypeStartingWith(mimeTypeFilter, pageable);
+        } else {
+            filePage = publicFileRepository.findAll(pageable);
+        }
+        
+        List<FileResponse> content = filePage.getContent().stream()
+                .map(fileMapper::toResponse)
+                .collect(Collectors.toList());
+        
+        return PageResponse.<FileResponse>builder()
+                .content(content)
+                .page(filePage.getNumber())
+                .size(filePage.getSize())
+                .totalElements(filePage.getTotalElements())
+                .totalPages(filePage.getTotalPages())
+                .first(filePage.isFirst())
+                .last(filePage.isLast())
+                .build();
     }
 
     @Transactional

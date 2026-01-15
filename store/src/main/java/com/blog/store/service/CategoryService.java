@@ -14,6 +14,7 @@ import com.blog.store.repository.CategoryRepository;
 import com.blog.store.repository.PublicFileRepository;
 import com.blog.store.util.SlugUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CategoryService {
@@ -32,6 +34,7 @@ public class CategoryService {
     private final CategoryMapper categoryMapper;
     private final BlogRepository blogRepository;
     private final PublicFileRepository publicFileRepository;
+    private final FileService fileService;
 
     @Transactional(readOnly = true)
     public List<CategoryResponse> getActiveCategoriesForPosts(String blogSlug) {
@@ -150,6 +153,10 @@ public class CategoryService {
         Category category = categoryRepository.findByBlogIdAndId(blogId, categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
 
+        // Track old image for potential deletion
+        UUID oldImageId = category.getImage() != null ? category.getImage().getFileId() : null;
+        boolean shouldDeleteOldImage = false;
+
         if (request.getName() != null) {
             category.setName(request.getName());
         }
@@ -174,10 +181,18 @@ public class CategoryService {
             category.setColor(request.getColor());
         }
 
-        if (request.getImageId() != null) {
-            PublicFile image = publicFileRepository.findById(request.getImageId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Imagem não encontrada"));
-            category.setImage(image);
+        // Handle image removal
+        if (Boolean.TRUE.equals(request.getRemoveImage())) {
+            category.setImage(null);
+            shouldDeleteOldImage = oldImageId != null;
+        } else if (request.getImageId() != null) {
+            // Handle image change
+            if (!request.getImageId().equals(oldImageId)) {
+                PublicFile image = publicFileRepository.findById(request.getImageId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Imagem não encontrada"));
+                category.setImage(image);
+                shouldDeleteOldImage = oldImageId != null;
+            }
         }
 
         if (request.getDisplayOrder() != null) {
@@ -201,6 +216,17 @@ public class CategoryService {
         }
 
         category = categoryRepository.save(category);
+
+        // Delete old image after successful save
+        if (shouldDeleteOldImage) {
+            try {
+                fileService.deleteFile(oldImageId);
+                log.info("Imagem antiga da categoria deletada: {}", oldImageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem antiga da categoria: {}", oldImageId, e);
+            }
+        }
+
         return categoryMapper.toResponseWithPostCount(category, (long) category.getPosts().size());
     }
 
@@ -209,10 +235,23 @@ public class CategoryService {
         Category category = categoryRepository.findByBlogIdAndId(blogId, categoryId)
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada"));
         
+        // Track image for deletion
+        UUID imageId = category.getImage() != null ? category.getImage().getFileId() : null;
+        
         // Remove all posts from this category before deleting
         category.getPosts().forEach(post -> post.getCategories().remove(category));
         
         categoryRepository.delete(category);
+        
+        // Delete associated image after category is deleted
+        if (imageId != null) {
+            try {
+                fileService.deleteFile(imageId);
+                log.info("Imagem da categoria deletada: {}", imageId);
+            } catch (Exception e) {
+                log.warn("Falha ao deletar imagem da categoria: {}", imageId, e);
+            }
+        }
     }
 
     @Transactional(readOnly = true)

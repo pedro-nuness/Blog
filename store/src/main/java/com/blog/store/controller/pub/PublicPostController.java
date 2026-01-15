@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.UUID;
+
 @RestController
 @RequestMapping("/api/public/v1/posts")
 @RequiredArgsConstructor
@@ -30,6 +32,22 @@ public class PublicPostController {
         PageResponse<PostSummaryResponse> posts = postService.getPublishedPosts(blogSlug, page, size);
         return ResponseEntity.ok()
                 .header("Cache-Control", "public, max-age=3600")
+                .body(posts);
+    }
+
+    @GetMapping("/{blogSlug}/search")
+    @Operation(summary = "Search published posts", 
+               description = "Search posts by query and/or filter by category")
+    public ResponseEntity<PageResponse<PostSummaryResponse>> searchPosts(
+            @Parameter(description = "Blog slug identifier") @PathVariable String blogSlug,
+            @Parameter(description = "Search query") @RequestParam(required = false) String q,
+            @Parameter(description = "Category ID filter") @RequestParam(required = false) UUID categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        
+        PageResponse<PostSummaryResponse> posts = postService.searchPublishedPosts(blogSlug, q, categoryId, page, size);
+        return ResponseEntity.ok()
+                .header("Cache-Control", "public, max-age=300")
                 .body(posts);
     }
 

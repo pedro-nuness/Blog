@@ -38,5 +38,7 @@ public class UpdatePostRequest {
 
     private UUID featuredImageId;
 
+    private Boolean removeFeaturedImage;
+
     private List<UUID> categoryIds;
 }
