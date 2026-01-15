@@ -58,6 +58,7 @@ public class SecurityConfig {
                 // Admin endpoints require authentication
                 .requestMatchers("/api/admin/**").authenticated()
                 
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider(passwordEncoder))
