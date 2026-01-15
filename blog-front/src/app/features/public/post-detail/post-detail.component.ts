@@ -563,7 +563,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private readonly analytics = inject(AnalyticsService);
   private readonly theme = inject(ThemeService);
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly post = signal<PostResponse | null>(null);
   readonly products = signal<PostProductResponse[]>([]);
   readonly loading = signal(true);
@@ -597,12 +598,18 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    this.publicApi.getBlog().subscribe({
       next: (config) => {
         // Apply white-label CSS variables from backend
         this.theme.applyBlogTheme(config);
       },
-      error: () => {},
+      error: () => {
+        // Fallback to slug-based
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => this.theme.applyBlogTheme(config),
+          error: () => {},
+        });
+      },
     });
   }
 
@@ -610,7 +617,8 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set(null);
 
-    this.publicApi.getPost(this.blogSlug, slug).subscribe({
+    // Use domain-based API
+    this.publicApi.getPostByDomain(slug).subscribe({
       next: (post) => {
         this.post.set(post);
         this.loading.set(false);

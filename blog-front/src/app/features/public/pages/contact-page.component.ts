@@ -581,7 +581,8 @@ import { environment } from '../../../../environments/environment';
 export class ContactPageComponent implements OnInit {
   private readonly publicApi = inject(PublicApiService);
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
   readonly submitting = signal(false);
   readonly submitSuccess = signal(false);
@@ -607,9 +608,14 @@ export class ContactPageComponent implements OnInit {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    this.publicApi.getBlog().subscribe({
       next: (config) => this.blogConfig.set(config),
-      error: () => {},
+      error: () => {
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => this.blogConfig.set(config),
+          error: () => {},
+        });
+      },
     });
   }
 

@@ -12,14 +12,96 @@ import {
   ContactMessageRequest,
 } from '../models';
 import { environment } from '../../../environments/environment';
+import { DomainService } from './domain.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PublicApiService {
   private readonly http = inject(HttpClient);
+  private readonly domainService = inject(DomainService);
   private readonly baseUrl = `${environment.apiUrl}/api/public/v1`;
   private readonly publicV1Url = `${environment.apiUrl}/api/v1`;
+  
+  // New domain-based API URL (resolves blog from X-Blog-Domain header)
+  private readonly domainApiUrl = `${environment.apiUrl}/api/v1`;
+
+  /**
+   * Get current blog slug from domain service
+   */
+  getCurrentBlogSlug(): string {
+    return this.domainService.getBlogSlug();
+  }
+
+  // ==========================================
+  // Domain-based endpoints (no slug required)
+  // Uses X-Blog-Domain header set by interceptor
+  // ==========================================
+
+  /**
+   * Get blog info based on current domain
+   */
+  getBlog(): Observable<BlogConfigResponse> {
+    return this.http.get<BlogConfigResponse>(`${this.domainApiUrl}/blog`);
+  }
+
+  /**
+   * Get posts for current domain's blog
+   */
+  getPostsByDomain(page = 0, size = 10): Observable<PageResponse<PostSummaryResponse>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<PostSummaryResponse>>(
+      `${this.domainApiUrl}/posts`,
+      { params }
+    );
+  }
+
+  /**
+   * Get a single post by slug for current domain
+   */
+  getPostByDomain(postSlug: string): Observable<PostResponse> {
+    return this.http.get<PostResponse>(`${this.domainApiUrl}/posts/${postSlug}`);
+  }
+
+  /**
+   * Search posts for current domain's blog
+   */
+  searchPostsByDomain(options?: { q?: string; categoryId?: string; page?: number; size?: number }): Observable<PageResponse<PostSummaryResponse>> {
+    let params = new HttpParams()
+      .set('page', (options?.page ?? 0).toString())
+      .set('size', (options?.size ?? 10).toString());
+    
+    if (options?.q) {
+      params = params.set('q', options.q);
+    }
+    if (options?.categoryId) {
+      params = params.set('categoryId', options.categoryId);
+    }
+    
+    return this.http.get<PageResponse<PostSummaryResponse>>(
+      `${this.domainApiUrl}/posts/search`,
+      { params }
+    );
+  }
+
+  /**
+   * Get featured posts for current domain's blog
+   */
+  getFeaturedPostsByDomain(page = 0, size = 5): Observable<PageResponse<PostSummaryResponse>> {
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    return this.http.get<PageResponse<PostSummaryResponse>>(
+      `${this.domainApiUrl}/posts/featured`,
+      { params }
+    );
+  }
+
+  // ==========================================
+  // Legacy slug-based endpoints (backward compatible)
+  // ==========================================
 
   // Config
   getBlogConfig(blogSlug: string): Observable<BlogConfigResponse> {

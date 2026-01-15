@@ -892,7 +892,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly searchSubject = new Subject<string>();
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
   readonly posts = signal<PostSummaryResponse[]>([]);
   readonly apiCategories = signal<CategoryResponse[]>([]);
@@ -976,12 +977,22 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    // Try domain-based API first, fallback to slug-based
+    this.publicApi.getBlog().subscribe({
       next: (config) => {
         this.blogConfig.set(config);
         this.theme.applyBlogTheme(config);
       },
-      error: () => {},
+      error: () => {
+        // Fallback to slug-based if domain resolution fails
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => {
+            this.blogConfig.set(config);
+            this.theme.applyBlogTheme(config);
+          },
+          error: () => {},
+        });
+      },
     });
   }
 
@@ -1001,16 +1012,27 @@ export class HomeComponent implements OnInit, OnDestroy {
     this.error.set(null);
     this.currentPage.set(page);
 
-    this.publicApi.getPosts(this.blogSlug, page, 50).subscribe({
+    // Use domain-based API
+    this.publicApi.getPostsByDomain(page, 50).subscribe({
       next: (response) => {
         this.posts.set(response.content);
         this.pagination.set(response);
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set('Erro ao carregar posts. Tente novamente.');
-        this.loading.set(false);
-        console.error(err);
+        // Fallback to slug-based if domain resolution fails
+        this.publicApi.getPosts(this.blogSlug, page, 50).subscribe({
+          next: (response) => {
+            this.posts.set(response.content);
+            this.pagination.set(response);
+            this.loading.set(false);
+          },
+          error: (fallbackErr) => {
+            this.error.set('Erro ao carregar posts. Tente novamente.');
+            this.loading.set(false);
+            console.error(fallbackErr);
+          },
+        });
       },
     });
   }

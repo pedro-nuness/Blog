@@ -337,7 +337,8 @@ import { environment } from '../../../../environments/environment';
 export class AboutPageComponent implements OnInit {
   private readonly publicApi = inject(PublicApiService);
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
 
   // Computed content from variables or defaults
@@ -365,9 +366,14 @@ export class AboutPageComponent implements OnInit {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    this.publicApi.getBlog().subscribe({
       next: (config) => this.blogConfig.set(config),
-      error: () => {},
+      error: () => {
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => this.blogConfig.set(config),
+          error: () => {},
+        });
+      },
     });
   }
 

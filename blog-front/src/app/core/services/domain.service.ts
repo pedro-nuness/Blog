@@ -1,0 +1,126 @@
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
+import { environment } from '../../../environments/environment';
+
+/**
+ * Service to resolve the current blog based on the domain.
+ * Works in both browser (window.location) and SSR (from request headers).
+ */
+@Injectable({
+  providedIn: 'root',
+})
+export class DomainService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private cachedDomain: string | null = null;
+  private cachedSlug: string | null = null;
+
+  /**
+   * Get the current domain from the browser or SSR context.
+   */
+  getDomain(): string {
+    if (this.cachedDomain) {
+      return this.cachedDomain;
+    }
+
+    if (isPlatformBrowser(this.platformId)) {
+      this.cachedDomain = window.location.hostname;
+    } else {
+      // In SSR, we'll get it from the request - default for now
+      this.cachedDomain = 'guia-smart.com';
+    }
+
+    return this.cachedDomain;
+  }
+
+  /**
+   * Set domain from SSR request (called from server.ts)
+   */
+  setDomainFromRequest(domain: string): void {
+    this.cachedDomain = this.cleanDomain(domain);
+  }
+
+  /**
+   * Get the blog slug based on current domain.
+   * Falls back to environment.defaultBlogSlug if not resolvable.
+   */
+  getBlogSlug(): string {
+    const domain = this.getDomain();
+    
+    // Extract slug from subdomain or use domain mapping
+    this.cachedSlug = this.extractSlugFromDomain(domain);
+
+    if(!this.cachedSlug){ 
+        return environment.defaultBlogSlug;
+    }
+    
+    return this.cachedSlug;
+  }
+
+  /**
+   * Set blog slug directly (useful for SSR or testing)
+   */
+  setBlogSlug(slug: string): void {
+    this.cachedSlug = slug;
+  }
+
+  /**
+   * Check if we're on a custom domain (not localhost or main domain)
+   */
+  isCustomDomain(): boolean {
+    const domain = this.getDomain();
+    return !domain.includes('localhost') && 
+           !domain.includes('127.0.0.1')
+  }
+
+  /**
+   * Extract blog slug from domain.
+   * Supports:
+   * - Subdomain: beleza-pro.guia-smart.com -> beleza-pro
+   * - Custom domain: meusite.com -> resolved by backend
+   */
+  private extractSlugFromDomain(domain: string): string | null {
+    const cleaned = this.cleanDomain(domain);
+    
+    // Check if it's a subdomain of the main domain
+    const mainDomain = 'guia-smart.com';
+    if (cleaned.endsWith(mainDomain) && cleaned !== mainDomain) {
+      const subdomain = cleaned.replace(`.${mainDomain}`, '');
+      if (subdomain && !subdomain.includes('.')) {
+        return subdomain;
+      }
+    }
+
+    // For custom domains, the backend will resolve via X-Blog-Domain header
+    // Return null to indicate backend should resolve
+    return null;
+  }
+
+  private cleanDomain(domain: string): string {
+    let cleaned = domain.toLowerCase().trim();
+    
+    // Remove protocol
+    if (cleaned.startsWith('https://')) {
+      cleaned = cleaned.substring(8);
+    } else if (cleaned.startsWith('http://')) {
+      cleaned = cleaned.substring(7);
+    }
+    
+    // Remove www
+    if (cleaned.startsWith('www.')) {
+      cleaned = cleaned.substring(4);
+    }
+    
+    // Remove port
+    const portIndex = cleaned.indexOf(':');
+    if (portIndex > 0) {
+      cleaned = cleaned.substring(0, portIndex);
+    }
+    
+    // Remove trailing slash
+    if (cleaned.endsWith('/')) {
+      cleaned = cleaned.substring(0, cleaned.length - 1);
+    }
+    
+    return cleaned;
+  }
+}

@@ -557,7 +557,8 @@ export class PublicLayoutComponent implements OnInit {
   private readonly publicApi = inject(PublicApiService);
   private readonly theme = inject(ThemeService);
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly blogConfig = signal<BlogConfigResponse | null>(null);
 
   // UI State
@@ -604,12 +605,22 @@ export class PublicLayoutComponent implements OnInit {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    // Use domain-based API
+    this.publicApi.getBlog().subscribe({
       next: (config) => {
         this.blogConfig.set(config);
         this.theme.applyBlogTheme(config);
       },
-      error: (err) => console.error('Error loading blog config:', err),
+      error: () => {
+        // Fallback to slug-based
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => {
+            this.blogConfig.set(config);
+            this.theme.applyBlogTheme(config);
+          },
+          error: (err) => console.error('Error loading blog config:', err),
+        });
+      },
     });
   }
 

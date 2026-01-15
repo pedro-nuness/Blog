@@ -952,7 +952,8 @@ export class SearchComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
-  readonly blogSlug = environment.defaultBlogSlug;
+  // Use domain-based slug resolution
+  readonly blogSlug = this.publicApi.getCurrentBlogSlug();
   readonly posts = signal<PostSummaryResponse[]>([]);
   readonly categories = signal<CategoryResponse[]>([]);
   readonly pagination = signal<PageResponse<PostSummaryResponse> | null>(null);
@@ -1018,8 +1019,13 @@ export class SearchComponent implements OnInit {
   }
 
   loadBlogConfig(): void {
-    this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+    this.publicApi.getBlog().subscribe({
       next: (config) => this.theme.applyBlogTheme(config),
+      error: () => {
+        this.publicApi.getBlogConfig(this.blogSlug).subscribe({
+          next: (config) => this.theme.applyBlogTheme(config),
+        });
+      },
     });
   }
 
@@ -1039,7 +1045,8 @@ export class SearchComponent implements OnInit {
   search(): void {
     this.loading.set(true);
     
-    this.publicApi.searchPosts(this.blogSlug, {
+    // Use domain-based API
+    this.publicApi.searchPostsByDomain({
       q: this.currentQuery() || undefined,
       categoryId: this.selectedCategoryId() || undefined,
       page: this.currentPage(),
@@ -1051,7 +1058,20 @@ export class SearchComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.loading.set(false);
+        // Fallback to slug-based
+        this.publicApi.searchPosts(this.blogSlug, {
+          q: this.currentQuery() || undefined,
+          categoryId: this.selectedCategoryId() || undefined,
+          page: this.currentPage(),
+          size: 12
+        }).subscribe({
+          next: (response) => {
+            this.posts.set(response.content);
+            this.pagination.set(response);
+            this.loading.set(false);
+          },
+          error: () => this.loading.set(false)
+        });
       }
     });
   }
