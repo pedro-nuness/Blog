@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiUrl: 'http://localhost',
+  apiUrl: 'http://85.31.61.108/',
   defaultBlogSlug: 'beleza-pro',
 };
