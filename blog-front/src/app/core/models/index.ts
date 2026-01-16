@@ -11,6 +11,36 @@ export interface AuthResponse {
   user: UserResponse;
 }
 
+// Login Response (with 2FA support)
+export type LoginStatus = 'SUCCESS' | 'TOTP_REQUIRED' | 'TOTP_SETUP_REQUIRED';
+
+export interface LoginResponse {
+  status: LoginStatus;
+  // Success fields
+  accessToken?: string;
+  tokenType?: string;
+  expiresIn?: number;
+  user?: UserResponse;
+  // TOTP required fields
+  tempToken?: string;
+  // TOTP setup fields
+  setupToken?: string;
+  qrCodeDataUrl?: string;
+  manualEntryKey?: string;
+  // Common
+  email?: string;
+}
+
+export interface TotpVerifyRequest {
+  code: string;
+  tempToken: string;
+}
+
+export interface TotpSetupRequest {
+  code: string;
+  setupToken: string;
+}
+
 // User Models
 export type UserRole = 'SUPER_ADMIN' | 'BLOG_ADMIN' | 'AUTHOR';
 

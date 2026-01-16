@@ -5,6 +5,9 @@ FROM node:20-alpine AS builder
 
 WORKDIR /app
 
+# Build argument for environment (production, local)
+ARG ENVIRONMENT=production
+
 # Copy package files
 COPY package*.json ./
 
@@ -14,8 +17,12 @@ RUN npm ci
 # Copy source code
 COPY . .
 
-# Build for production (SSR)
-RUN npm run build
+# Build based on environment
+RUN if [ "$ENVIRONMENT" = "local" ]; then \
+      npm run build -- --configuration=local; \
+    else \
+      npm run build -- --configuration=production; \
+    fi
 
 # ===========================================
 # Runtime Stage

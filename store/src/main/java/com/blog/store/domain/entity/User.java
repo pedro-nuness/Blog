@@ -43,6 +43,14 @@ public class User implements UserDetails {
     @Builder.Default
     private Boolean active = true;
 
+    // Two-Factor Authentication (TOTP)
+    @Column(name = "totp_secret")
+    private String totpSecret;
+
+    @Column(name = "totp_enabled", nullable = false)
+    @Builder.Default
+    private Boolean totpEnabled = false;
+
     @ManyToMany
     @JoinTable(
         name = "user_blogs",

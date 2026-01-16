@@ -2,6 +2,29 @@
 
 Este projeto usa uma arquitetura de **múltiplos containers** para Backend (Spring Boot), Frontend (Angular SSR) e Nginx como proxy reverso.
 
+## 🚀 Quick Start - Desenvolvimento Local
+
+Para desenvolvimento local (sem SSL, sem resolução de domínio):
+
+```bash
+# 1. Copiar configuração local
+cp .env.local.example .env
+
+# 2. Iniciar ambiente local
+./start-local.sh up
+
+# 3. Acessar
+# Frontend: http://localhost
+# API:      http://localhost/api
+```
+
+## Modos de Execução
+
+| Modo | Arquivo | Uso |
+|------|---------|-----|
+| **Local** | `docker-compose.local.yml` | Desenvolvimento local sem SSL |
+| **Produção** | `docker-compose.yml` | Produção com SSL e Certbot |
+
 ## Arquitetura
 
 ```
@@ -48,6 +71,7 @@ Este projeto usa uma arquitetura de **múltiplos containers** para Backend (Spri
 
 ### 1. Usando o script (recomendado)
 
+**Para Produção (com SSL):**
 ```bash
 # Iniciar tudo (build + up)
 ./start.sh up
@@ -68,8 +92,30 @@ Este projeto usa uma arquitetura de **múltiplos containers** para Backend (Spri
 ./start.sh clean
 ```
 
+**Para Desenvolvimento Local (sem SSL):**
+```bash
+# Copiar configuração local
+cp .env.local.example .env
+
+# Iniciar ambiente local
+./start-local.sh up
+
+# Rebuild (após mudanças)
+./start-local.sh rebuild
+
+# Parar
+./start-local.sh down
+
+# Ver logs
+./start-local.sh logs
+
+# Limpar volumes
+./start-local.sh clean
+```
+
 ### 2. Usando docker-compose diretamente
 
+**Produção:**
 ```bash
 # Copiar .env de exemplo
 cp .env.example .env
@@ -90,6 +136,21 @@ docker-compose down
 docker-compose down -v
 ```
 
+**Local:**
+```bash
+# Copiar .env local
+cp .env.local.example .env
+
+# Build e iniciar
+docker-compose -f docker-compose.local.yml up -d --build
+
+# Ver logs
+docker-compose -f docker-compose.local.yml logs -f
+
+# Parar
+docker-compose -f docker-compose.local.yml down
+```
+
 ## Acessando a Aplicação
 
 - **Frontend:** http://localhost
@@ -100,20 +161,39 @@ docker-compose down -v
 
 ```
 Blog/
-├── docker-compose.yml        # Orquestração dos serviços
-├── .env.example              # Template de variáveis de ambiente
+├── docker-compose.yml        # Produção (com SSL)
+├── docker-compose.local.yml  # Desenvolvimento local (sem SSL)
+├── .env.example              # Template para produção
+├── .env.local.example        # Template para desenvolvimento local
 ├── .env                      # Variáveis de ambiente (criar)
 ├── .dockerignore             # Arquivos ignorados no build
-├── start.sh                  # Script de automação
+├── start.sh                  # Script para produção
+├── start-local.sh            # Script para desenvolvimento local
 ├── docker/
 │   └── nginx/
 │       ├── Dockerfile        # Dockerfile do Nginx
-│       └── nginx.conf        # Configuração do Nginx
+│       ├── nginx.conf        # Configuração Nginx (produção/SSL)
+│       └── nginx.local.conf  # Configuração Nginx (local/sem SSL)
 ├── store/
 │   └── Dockerfile            # Dockerfile do Backend
 └── blog-front/
-    └── Dockerfile            # Dockerfile do Frontend
+    ├── Dockerfile            # Dockerfile do Frontend
+    └── src/environments/
+        ├── environment.ts        # Ambiente padrão
+        ├── environment.prod.ts   # Ambiente produção
+        └── environment.local.ts  # Ambiente local (sem resolução de domínio)
 ```
+
+## Diferenças: Local vs Produção
+
+| Feature | Local | Produção |
+|---------|-------|----------|
+| SSL/HTTPS | ❌ Não | ✅ Sim (Certbot) |
+| Resolução por Domínio | ❌ Usa `defaultBlogSlug` | ✅ Resolve por domínio/subdomínio |
+| Certificados | ❌ Não | ✅ Let's Encrypt |
+| Nginx Config | `nginx.local.conf` | `nginx.conf` |
+| Frontend Build | `--configuration=local` | `--configuration=production` |
+| CORS | `*` (permissivo) | Origem específica |
 
 ## Configuração
 

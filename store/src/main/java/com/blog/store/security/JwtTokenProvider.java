@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
 
 @Component
 @Slf4j
@@ -17,6 +18,7 @@ public class JwtTokenProvider {
 
     private final SecretKey secretKey;
     private final long expirationMs;
+    private final long tempTokenExpirationMs = 5 * 60 * 1000; // 5 minutes for temp tokens
 
     public JwtTokenProvider(
             @Value("${jwt.secret}") String secret,
@@ -39,6 +41,44 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * Generates a temporary token for 2FA flow.
+     * This token is short-lived and used to complete authentication after TOTP verification.
+     */
+    public String generateTempToken(User user, String purpose) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + tempTokenExpirationMs);
+
+        return Jwts.builder()
+                .subject(user.getEmail())
+                .claim("userId", user.getId().toString())
+                .claim("purpose", purpose) // "totp_verify" or "totp_setup"
+                .claim("temp", true)
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(secretKey)
+                .compact();
+    }
+
+    /**
+     * Generates a setup token that includes the TOTP secret.
+     */
+    public String generateSetupToken(User user, String totpSecret) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + tempTokenExpirationMs);
+
+        return Jwts.builder()
+                .subject(user.getEmail())
+                .claim("userId", user.getId().toString())
+                .claim("purpose", "totp_setup")
+                .claim("totpSecret", totpSecret)
+                .claim("temp", true)
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(secretKey)
+                .compact();
+    }
+
     public String getEmailFromToken(String token) {
         Claims claims = Jwts.parser()
                 .verifyWith(secretKey)
@@ -46,6 +86,14 @@ public class JwtTokenProvider {
                 .parseSignedClaims(token)
                 .getPayload();
         return claims.getSubject();
+    }
+
+    public Claims getClaimsFromToken(String token) {
+        return Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     public boolean validateToken(String token) {
@@ -65,6 +113,22 @@ public class JwtTokenProvider {
             log.error("JWT claims string is empty");
         }
         return false;
+    }
+
+    /**
+     * Validates a temporary token and checks its purpose.
+     */
+    public boolean validateTempToken(String token, String expectedPurpose) {
+        try {
+            Claims claims = getClaimsFromToken(token);
+            Boolean isTemp = claims.get("temp", Boolean.class);
+            String purpose = claims.get("purpose", String.class);
+            
+            return Boolean.TRUE.equals(isTemp) && expectedPurpose.equals(purpose);
+        } catch (Exception e) {
+            log.error("Invalid temp token", e);
+            return false;
+        }
     }
 
     public long getExpirationMs() {

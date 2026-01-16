@@ -5,14 +5,19 @@ import com.blog.store.domain.entity.User;
 import com.blog.store.domain.enums.UserRole;
 import com.blog.store.dto.request.AuthRequest;
 import com.blog.store.dto.request.CreateUserRequest;
+import com.blog.store.dto.request.TotpSetupRequest;
+import com.blog.store.dto.request.TotpVerifyRequest;
 import com.blog.store.dto.response.AuthResponse;
+import com.blog.store.dto.response.LoginResponse;
 import com.blog.store.dto.response.UserResponse;
+import com.blog.store.exception.BusinessException;
 import com.blog.store.exception.ResourceAlreadyExistsException;
 import com.blog.store.exception.ResourceNotFoundException;
 import com.blog.store.mapper.UserMapper;
 import com.blog.store.repository.BlogRepository;
 import com.blog.store.repository.UserRepository;
 import com.blog.store.security.JwtTokenProvider;
+import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -41,6 +46,7 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
+    private final TotpService totpService;
 
     public UserService(
             UserRepository userRepository,
@@ -48,13 +54,15 @@ public class UserService implements UserDetailsService {
             UserMapper userMapper,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
-            @Lazy AuthenticationManager authenticationManager) {
+            @Lazy AuthenticationManager authenticationManager,
+            TotpService totpService) {
         this.userRepository = userRepository;
         this.blogRepository = blogRepository;
         this.userMapper = userMapper;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.authenticationManager = authenticationManager;
+        this.totpService = totpService;
     }
 
     @Override
@@ -63,8 +71,111 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
     }
 
+    /**
+     * Login with email and password.
+     * Returns different responses based on TOTP status:
+     * - TOTP_SETUP_REQUIRED: User needs to set up 2FA
+     * - TOTP_REQUIRED: User needs to verify 2FA code
+     * - SUCCESS: Authentication complete (when TOTP is already verified or disabled - but we enforce TOTP)
+     */
     @Transactional
-    public AuthResponse login(AuthRequest request) {
+    public LoginResponse login(AuthRequest request) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+        );
+
+        User user = (User) authentication.getPrincipal();
+        log.info("User authenticated: {}", user.getEmail());
+
+        // Check if TOTP is enabled
+        if (Boolean.TRUE.equals(user.getTotpEnabled())) {
+            // User has TOTP enabled, require verification
+            String tempToken = jwtTokenProvider.generateTempToken(user, "totp_verify");
+            return LoginResponse.totpRequired(tempToken, user.getEmail());
+        }
+
+        // TOTP not enabled - require setup (mandatory for all admins)
+        String totpSecret = totpService.generateSecret();
+        String setupToken = jwtTokenProvider.generateSetupToken(user, totpSecret);
+        String qrCodeDataUrl = totpService.generateQrCodeDataUrl(totpSecret, user.getEmail());
+        String manualEntryKey = totpService.getManualEntryKey(totpSecret);
+
+        log.info("TOTP setup required for user: {}", user.getEmail());
+        return LoginResponse.totpSetupRequired(setupToken, qrCodeDataUrl, manualEntryKey, user.getEmail());
+    }
+
+    /**
+     * Verify TOTP code during login.
+     */
+    @Transactional
+    public LoginResponse verifyTotp(TotpVerifyRequest request) {
+        if (!jwtTokenProvider.validateTempToken(request.getTempToken(), "totp_verify")) {
+            throw new BusinessException("Invalid or expired verification token");
+        }
+
+        Claims claims = jwtTokenProvider.getClaimsFromToken(request.getTempToken());
+        String email = claims.getSubject();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+
+        if (!totpService.verifyCode(user.getTotpSecret(), request.getCode())) {
+            throw new BusinessException("Invalid TOTP code");
+        }
+
+        // Generate full access token
+        String accessToken = jwtTokenProvider.generateToken(user);
+        long expiresIn = jwtTokenProvider.getExpirationMs();
+
+        log.info("TOTP verified for user: {}", user.getEmail());
+        return LoginResponse.success(accessToken, expiresIn, userMapper.toResponse(user));
+    }
+
+    /**
+     * Complete TOTP setup for a new user.
+     */
+    @Transactional
+    public LoginResponse completeTotpSetup(TotpSetupRequest request) {
+        if (!jwtTokenProvider.validateTempToken(request.getSetupToken(), "totp_setup")) {
+            throw new BusinessException("Invalid or expired setup token");
+        }
+
+        Claims claims = jwtTokenProvider.getClaimsFromToken(request.getSetupToken());
+        String email = claims.getSubject();
+        String totpSecret = claims.get("totpSecret", String.class);
+
+        if (totpSecret == null) {
+            throw new BusinessException("Invalid setup token: missing secret");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "email", email));
+
+        // Verify the code with the secret from the token
+        if (!totpService.verifyCode(totpSecret, request.getCode())) {
+            throw new BusinessException("Invalid TOTP code. Please scan the QR code again and enter the current code.");
+        }
+
+        // Save the TOTP secret and enable TOTP
+        user.setTotpSecret(totpSecret);
+        user.setTotpEnabled(true);
+        userRepository.save(user);
+
+        // Generate full access token
+        String accessToken = jwtTokenProvider.generateToken(user);
+        long expiresIn = jwtTokenProvider.getExpirationMs();
+
+        log.info("TOTP setup completed for user: {}", user.getEmail());
+        return LoginResponse.success(accessToken, expiresIn, userMapper.toResponse(user));
+    }
+
+    /**
+     * Legacy login method - kept for backward compatibility
+     * @deprecated Use login() instead which returns LoginResponse
+     */
+    @Deprecated
+    @Transactional
+    public AuthResponse legacyLogin(AuthRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
         );

@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS users (
     full_name VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'EDITOR',
     active BOOLEAN NOT NULL DEFAULT TRUE,
+    totp_secret VARCHAR(255),
+    totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
@@ -846,125 +848,6 @@ FROM blogs b WHERE b.slug = 'beleza-pro'
 ON CONFLICT DO NOTHING;
 
 -- ============================================
--- DEMO DATA - Test User, Blog & Posts
+-- DEMO DATA - Test Blog & Posts
 -- ============================================
-
--- Create demo admin user (password: admin123)
-INSERT INTO users (id, email, full_name, password, role, active, created_at, updated_at)
-VALUES (
-    '00000000-0000-0000-0000-000000000001',
-    'admin@example.com',
-    'Administrador',
-    '$2a$10$k1YgG9kNyZbyy6e7OvRRTu3A.r57MUElQTPVW12GN2hqm9PGoBevu', -- password: admin123
-    'SUPER_ADMIN',
-    TRUE,
-    NOW(),
-    NOW()
-)
-ON CONFLICT (email) DO NOTHING;
-
--- Create demo blog
-INSERT INTO blogs (id, slug, name, base_url, status, theme_config, created_at, updated_at)
-VALUES (
-    '00000000-0000-0000-0000-000000000002',
-    'beleza-pro',
-    'Beleza Pro',
-    'http://localhost:4200',
-    'ACTIVE',
-    '{}',
-    NOW(),
-    NOW()
-)
-ON CONFLICT (slug) DO NOTHING;
-
--- Create demo posts
-INSERT INTO posts (id, blog_id, title, slug, content, excerpt, status, published_at, author_id, view_count, created_at, updated_at)
-VALUES
-(
-    '00000000-0000-0000-0000-000000000003',
-    '00000000-0000-0000-0000-000000000002',
-    'Como Cuidar da Pele no Inverno',
-    'como-cuidar-da-pele-no-inverno',
-    '# Como Cuidar da Pele no Inverno
-
-O inverno é uma estação desafiadora para nossa pele. Com o ar seco e as baixas temperaturas, é comum que a pele fique ressecada, áspera e até mesmo com rachaduras.
-
-## Hidratação é Fundamental
-
-A primeira regra para cuidar da pele no inverno é **hidratar, hidratar e hidratar**! Use cremes mais densos e nutritivos durante esta época do ano.
-
-### Dicas importantes:
-
-1. Beba muita água
-2. Use hidratante corporal logo após o banho
-3. Não tome banhos muito quentes
-4. Use protetor solar todos os dias
-
-Lembre-se: o cuidado com a pele deve ser diário e constante!',
-    'Descubra as melhores dicas para manter sua pele saudável e hidratada durante o inverno.',
-    'PUBLISHED',
-    NOW() - INTERVAL '5 days',
-    '00000000-0000-0000-0000-000000000001',
-    0,
-    NOW() - INTERVAL '5 days',
-    NOW()
-),
-(
-    '00000000-0000-0000-0000-000000000004',
-    '00000000-0000-0000-0000-000000000002',
-    'Top 10 Produtos de Maquiagem 2026',
-    'top-10-produtos-maquiagem-2026',
-    '# Top 10 Produtos de Maquiagem 2026
-
-Confira nossa seleção dos melhores produtos de maquiagem que estão fazendo sucesso em 2026!
-
-## 1. Base de Alta Cobertura
-
-A base perfeita existe! Descubra qual é...
-
-## 2. Paleta de Sombras Versátil
-
-Cores incríveis para todos os looks...
-
-_Continue lendo para conhecer todos os produtos!_',
-    'Os produtos de maquiagem que você precisa conhecer em 2026.',
-    'PUBLISHED',
-    NOW() - INTERVAL '3 days',
-    '00000000-0000-0000-0000-000000000001',
-    0,
-    NOW() - INTERVAL '3 days',
-    NOW()
-),
-(
-    '00000000-0000-0000-0000-000000000005',
-    '00000000-0000-0000-0000-000000000002',
-    'Rotina de Skincare para Iniciantes',
-    'rotina-skincare-iniciantes',
-    '# Rotina de Skincare para Iniciantes
-
-Começar uma rotina de skincare pode parecer complicado, mas não é! Veja o passo a passo simples.
-
-## Manhã
-
-1. Limpeza
-2. Tônico
-3. Hidratante
-4. Protetor solar
-
-## Noite
-
-1. Dupla limpeza
-2. Tônico
-3. Sérum
-4. Hidratante
-
-É mais simples do que parece!',
-    'Um guia completo para começar sua rotina de cuidados com a pele.',
-    'PUBLISHED',
-    NOW() - INTERVAL '1 day',
-    '00000000-0000-0000-0000-000000000001',
-    0,
-    NOW() - INTERVAL '1 day',
-    NOW()
-)
-ON CONFLICT (blog_id, slug) DO NOTHING;
+-- NOTE: Use scripts/create-admin.sh to create admin users

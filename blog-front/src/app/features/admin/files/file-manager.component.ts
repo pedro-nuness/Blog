@@ -32,7 +32,7 @@ import { environment } from '../../../../environments/environment';
             type="file"
             id="fileInput"
             (change)="onFileSelected($event)"
-            accept="image/*,.pdf"
+            accept="image/*,.pdf,.ico"
             hidden
           />
           <label for="fileInput" class="upload-label">
@@ -40,7 +40,7 @@ import { environment } from '../../../../environments/environment';
             <span class="text">
               Arraste arquivos aqui ou <strong>clique para selecionar</strong>
             </span>
-            <span class="hint">Imagens (JPG, PNG, GIF, WebP, SVG) ou PDF • Máx. 20MB</span>
+            <span class="hint">Imagens (JPG, PNG, GIF, WebP, SVG, ICO) ou PDF • Máx. 20MB</span>
           </label>
         </div>
 

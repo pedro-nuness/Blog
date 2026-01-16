@@ -1,6 +1,8 @@
 import { Injectable, inject, PLATFORM_ID, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
+import { Title } from '@angular/platform-browser';
+import { DOCUMENT } from '@angular/common';
 import { Observable, of, tap, catchError, shareReplay, BehaviorSubject } from 'rxjs';
 import { BlogConfigResponse } from '../models';
 import { environment } from '../../../environments/environment';
@@ -12,6 +14,7 @@ import { environment } from '../../../environments/environment';
  * - Loading blog configuration based on domain (via X-Blog-Domain header)
  * - Caching the blog config to avoid multiple requests
  * - Applying CSS variables to the document root
+ * - Setting the document title and favicon based on blog config
  * - Providing blog config to all components
  * 
  * Usage:
@@ -25,6 +28,8 @@ import { environment } from '../../../environments/environment';
 export class BlogThemeService {
   private readonly http = inject(HttpClient);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly titleService = inject(Title);
+  private readonly document = inject(DOCUMENT);
 
   // API URLs
   private readonly domainApiUrl = `${environment.apiUrl}/api/v1`;
@@ -149,6 +154,89 @@ export class BlogThemeService {
         this.appliedVariables.push(cssKey);
       }
     });
+
+    // Apply document title
+    this.applyDocumentTitle(config);
+
+    // Apply favicon
+    this.applyFavicon(config);
+  }
+
+  /**
+   * Set the document title based on blog config
+   */
+  applyDocumentTitle(config: BlogConfigResponse): void {
+    const blogName = config.blogName || 'Blog';
+    this.titleService.setTitle(blogName);
+  }
+
+  /**
+   * Set the page title with blog name suffix
+   */
+  setPageTitle(pageTitle: string): void {
+    const config = this._blogConfig.getValue();
+    const blogName = config?.blogName || 'Blog';
+    
+    if (pageTitle) {
+      this.titleService.setTitle(`${pageTitle} | ${blogName}`);
+    } else {
+      this.titleService.setTitle(blogName);
+    }
+  }
+
+  /**
+   * Apply favicon from blog config or theme variables
+   */
+  applyFavicon(config: BlogConfigResponse): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    // Check for favicon in variables (--favicon-url)
+    const faviconUrl = config.variables?.['--favicon-url'] || 
+                       config.themeConfig?.['faviconUrl'] as string ||
+                       config.themeConfig?.['favicon'] as string;
+
+    if (faviconUrl) {
+      this.setFavicon(faviconUrl);
+    }
+  }
+
+  /**
+   * Set the favicon dynamically
+   */
+  setFavicon(url: string): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    // Remove existing favicons
+    const existingIcons = this.document.querySelectorAll('link[rel*="icon"]');
+    existingIcons.forEach(icon => icon.remove());
+
+    // Determine the type based on the URL
+    let iconType = 'image/x-icon';
+    if (url.endsWith('.png')) {
+      iconType = 'image/png';
+    } else if (url.endsWith('.svg')) {
+      iconType = 'image/svg+xml';
+    } else if (url.endsWith('.gif')) {
+      iconType = 'image/gif';
+    }
+
+    // Create and append the new favicon
+    const link = this.document.createElement('link');
+    link.rel = 'icon';
+    link.type = iconType;
+    link.href = url;
+    this.document.head.appendChild(link);
+
+    // Also add as shortcut icon for older browsers
+    const shortcutLink = this.document.createElement('link');
+    shortcutLink.rel = 'shortcut icon';
+    shortcutLink.type = iconType;
+    shortcutLink.href = url;
+    this.document.head.appendChild(shortcutLink);
   }
 
   /**

@@ -5,6 +5,9 @@ import { environment } from '../../../environments/environment';
 /**
  * Service to resolve the current blog based on the domain.
  * Works in both browser (window.location) and SSR (from request headers).
+ * 
+ * In local development mode (useDomainResolution = false), always uses defaultBlogSlug.
+ * In production mode (useDomainResolution = true), resolves blog from domain/subdomain.
  */
 @Injectable({
   providedIn: 'root',
@@ -13,6 +16,13 @@ export class DomainService {
   private readonly platformId = inject(PLATFORM_ID);
   private cachedDomain: string | null = null;
   private cachedSlug: string | null = null;
+
+  /**
+   * Check if domain resolution is enabled (production mode).
+   */
+  isDomainResolutionEnabled(): boolean {
+    return environment.useDomainResolution === true;
+  }
 
   /**
    * Get the current domain from the browser or SSR context.
@@ -41,9 +51,16 @@ export class DomainService {
 
   /**
    * Get the blog slug based on current domain.
-   * Falls back to environment.defaultBlogSlug if not resolvable.
+   * 
+   * If useDomainResolution is false (local development), always returns defaultBlogSlug.
+   * If useDomainResolution is true (production), resolves from domain/subdomain.
    */
   getBlogSlug(): string {
+    // In local mode, always use the default blog slug
+    if (!this.isDomainResolutionEnabled()) {
+      return environment.defaultBlogSlug;
+    }
+
     const domain = this.getDomain();
     
     // Extract slug from subdomain or use domain mapping
@@ -67,6 +84,11 @@ export class DomainService {
    * Check if we're on a custom domain (not localhost or main domain)
    */
   isCustomDomain(): boolean {
+    // In local mode, never consider it a custom domain
+    if (!this.isDomainResolutionEnabled()) {
+      return false;
+    }
+    
     const domain = this.getDomain();
     return !domain.includes('localhost') && 
            !domain.includes('127.0.0.1')

@@ -59,11 +59,14 @@ public class FileService {
             "image/png", new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47},
             "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF},
             "image/gif", new byte[]{0x47, 0x49, 0x46, 0x38},
-            "image/webp", new byte[]{0x52, 0x49, 0x46, 0x46}
+            "image/webp", new byte[]{0x52, 0x49, 0x46, 0x46},
+            "image/x-icon", new byte[]{0x00, 0x00, 0x01, 0x00},
+            "image/vnd.microsoft.icon", new byte[]{0x00, 0x00, 0x01, 0x00}
     );
 
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
             "image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml",
+            "image/x-icon", "image/vnd.microsoft.icon",
             "video/mp4", "video/webm",
             "application/pdf"
     );
