@@ -208,15 +208,14 @@ export class SeoService {
     if (!isPlatformBrowser(this.platformId) && !this.document) return;
 
     const absoluteUrl = this.getAbsoluteUrl(url);
-    let link: HTMLLinkElement | null = this.document.querySelector('link[rel="canonical"]');
+    let link = this.document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     
     if (!link) {
-      link = this.document.createElement('link');
-      link.setAttribute('rel', 'canonical');
-      this.document.head.appendChild(link);
-    }
-    
-    if (link) {
+      const newLink = this.document.createElement('link');
+      newLink.setAttribute('rel', 'canonical');
+      newLink.setAttribute('href', absoluteUrl);
+      this.document.head.appendChild(newLink);
+    } else {
       link.setAttribute('href', absoluteUrl);
     }
   }
