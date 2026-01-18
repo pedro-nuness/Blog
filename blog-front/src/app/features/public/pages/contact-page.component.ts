@@ -1,7 +1,7 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, BlogThemeService } from '../../../core/services';
+import { PublicApiService, BlogThemeService, SeoService } from '../../../core/services';
 
 @Component({
   selector: 'app-contact-page',
@@ -576,9 +576,10 @@ import { PublicApiService, BlogThemeService } from '../../../core/services';
     }
   `,
 })
-export class ContactPageComponent {
+export class ContactPageComponent implements OnInit, OnDestroy {
   private readonly publicApi = inject(PublicApiService);
   private readonly blogTheme = inject(BlogThemeService);
+  private readonly seo = inject(SeoService);
 
   // Blog config from centralized service
   readonly blogSlug = this.blogTheme.blogSlug;
@@ -602,6 +603,24 @@ export class ContactPageComponent {
   readonly socialYoutube = computed(() => this.blogTheme.getVariable('--social-youtube'));
 
   readonly submitError = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.seo.updateMetaTags({
+      title: 'Contato',
+      description: 'Entre em contato conosco. Tem alguma dúvida ou sugestão? Adoraríamos ouvir você!',
+      type: 'website',
+      canonicalUrl: '/contato'
+    });
+    
+    this.seo.setBreadcrumbSchema([
+      { name: 'Início', url: '/' },
+      { name: 'Contato' }
+    ]);
+  }
+
+  ngOnDestroy(): void {
+    this.seo.clearSchemas();
+  }
 
   submitForm(): void {
     if (!this.formData.name || !this.formData.email || !this.formData.subject || !this.formData.message) {

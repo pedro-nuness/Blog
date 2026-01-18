@@ -1,8 +1,8 @@
-import { Component, inject, OnInit, signal, computed, effect } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, BlogThemeService } from '../../../core/services';
+import { PublicApiService, BlogThemeService, SeoService } from '../../../core/services';
 import { PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
@@ -998,6 +998,8 @@ export class SearchComponent implements OnInit {
     return pages;
   });
 
+  private readonly seo = inject(SeoService);
+
   ngOnInit(): void {
     this.loadCategories();
     // Theme is already applied via APP_INITIALIZER
@@ -1015,7 +1017,45 @@ export class SearchComponent implements OnInit {
         this.currentPage.set(parseInt(params['page'], 10));
       }
       this.search();
+      this.applySeo();
     });
+  }
+
+  ngOnDestroy(): void {
+    this.seo.clearSchemas();
+  }
+
+  private applySeo(): void {
+    const query = this.currentQuery();
+    const category = this.selectedCategory();
+    
+    let title = 'Buscar';
+    let description = 'Encontre os melhores conte\u00fados em nosso blog';
+    
+    if (query) {
+      title = `Resultados para "${query}"`;
+      description = `Encontre posts sobre ${query} em nosso blog`;
+    } else if (category) {
+      title = category.name;
+      description = category.description || `Posts da categoria ${category.name}`;
+    }
+    
+    this.seo.updateMetaTags({
+      title,
+      description,
+      type: 'website',
+      noIndex: !!query, // Don't index search result pages with queries
+      canonicalUrl: '/buscar'
+    });
+    
+    // Breadcrumb schema
+    const breadcrumbs = [{ name: 'In\u00edcio', url: '/' }];
+    if (category) {
+      breadcrumbs.push({ name: category.name });
+    } else {
+      breadcrumbs.push({ name: 'Buscar' });
+    }
+    this.seo.setBreadcrumbSchema(breadcrumbs);
   }
 
   loadCategories(): void {

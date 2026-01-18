@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { PublicApiService, AnalyticsService, BlogThemeService } from '../../../core/services';
+import { PublicApiService, AnalyticsService, BlogThemeService, SeoService } from '../../../core/services';
 import { PageResponse, PostSummaryResponse, CategoryResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { PostCardComponent } from '../post-card/post-card.component';
@@ -966,15 +966,42 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  private readonly seo = inject(SeoService);
+
   ngOnInit(): void {
     // Blog config is already loaded via APP_INITIALIZER
     this.loadPosts();
     this.loadCategories();
     this.analytics.trackPageview(this.blogSlug());
+    
+    // Apply SEO for home page
+    this.applySeo();
   }
 
   ngOnDestroy(): void {
     this.analytics.reset();
+    this.seo.clearSchemas();
+  }
+
+  private applySeo(): void {
+    const blogName = this.blogConfig$()?.blogName || 'Blog';
+    const description = this.heroSubtitle() || 'Descubra conteúdos incríveis';
+    
+    // Set meta tags for home page
+    this.seo.updateMetaTags({
+      title: undefined, // Use default blog name
+      description: description,
+      type: 'website',
+      canonicalUrl: '/'
+    });
+    
+    // Add Website schema with search action
+    this.seo.setWebsiteSchema();
+    
+    // Add Breadcrumb schema
+    this.seo.setBreadcrumbSchema([
+      { name: blogName, url: '/' }
+    ]);
   }
 
   loadCategories(): void {

@@ -1,7 +1,7 @@
-import { Component, inject, computed } from '@angular/core';
+import { Component, inject, computed, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { BlogThemeService } from '../../../core/services';
+import { BlogThemeService, SeoService } from '../../../core/services';
 
 @Component({
   selector: 'app-about-page',
@@ -332,8 +332,9 @@ import { BlogThemeService } from '../../../core/services';
     }
   `,
 })
-export class AboutPageComponent {
+export class AboutPageComponent implements OnInit, OnDestroy {
   private readonly blogTheme = inject(BlogThemeService);
+  private readonly seo = inject(SeoService);
 
   // Blog config from centralized service
   readonly blogConfig$ = this.blogTheme.blogConfig$;
@@ -357,4 +358,22 @@ export class AboutPageComponent {
   readonly postsCount = computed(() => this.blogTheme.getVariable('--about-posts-count') || '50');
   readonly productsCount = computed(() => this.blogTheme.getVariable('--about-products-count') || '100');
   readonly readersCount = computed(() => this.blogTheme.getVariable('--about-readers-count') || '10K');
+
+  ngOnInit(): void {
+    this.seo.updateMetaTags({
+      title: 'Sobre Nós',
+      description: this.aboutLead().substring(0, 160),
+      type: 'website',
+      canonicalUrl: '/sobre'
+    });
+    
+    this.seo.setBreadcrumbSchema([
+      { name: 'Início', url: '/' },
+      { name: 'Sobre Nós' }
+    ]);
+  }
+
+  ngOnDestroy(): void {
+    this.seo.clearSchemas();
+  }
 }

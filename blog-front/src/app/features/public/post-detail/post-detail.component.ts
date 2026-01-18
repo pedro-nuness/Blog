@@ -2,7 +2,7 @@ import { Component, inject, OnInit, OnDestroy, signal, computed } from '@angular
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { PublicApiService, AnalyticsService, BlogThemeService } from '../../../core/services';
+import { PublicApiService, AnalyticsService, BlogThemeService, SeoService } from '../../../core/services';
 import { PostResponse, PostProductResponse } from '../../../core/models';
 import { environment } from '../../../../environments/environment';
 import { marked } from 'marked';
@@ -53,9 +53,7 @@ import { marked } from 'marked';
             </div>
           }
 
-          <div class="post-content markdown-body" [innerHTML]="renderedContent()"></div>
-
-          <!-- Produtos do Post -->
+          <!-- Produtos do Post - No início da página -->
           @if (products().length > 0) {
             <section class="products-section">
               <h2 class="products-title"><span class="material-symbols-outlined">shopping_cart</span> Produtos Mencionados</h2>
@@ -72,7 +70,7 @@ import { marked } from 'marked';
                         </div>
                       }
                       <div class="product-info">
-                        <h3 class="product-name">{{ product.customTitle || product.name }}</h3>
+                        <h3 class="product-name" [title]="product.customTitle || product.name">{{ product.customTitle || product.name }}</h3>
                         @if (product.customDescription || product.description) {
                           <p class="product-description">{{ product.customDescription || product.description }}</p>
                         }
@@ -134,7 +132,7 @@ import { marked } from 'marked';
                         </div>
                       }
                       <div class="product-info">
-                        <h3 class="product-name">{{ product.customTitle || product.name }}</h3>
+                        <h3 class="product-name" [title]="product.customTitle || product.name">{{ product.customTitle || product.name }}</h3>
                         @if (product.brand) {
                           <span class="product-brand">{{ product.brand }}</span>
                         }
@@ -172,6 +170,8 @@ import { marked } from 'marked';
               }
             </section>
           }
+
+          <div class="post-content markdown-body" [innerHTML]="renderedContent()"></div>
 
           <footer class="post-footer">
             <a routerLink="/" class="back-link">← Voltar para o início</a>
@@ -368,8 +368,7 @@ import { marked } from 'marked';
       padding: 1.25rem;
       margin-bottom: 1rem;
       box-shadow: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
-      display: grid;
-      grid-template-columns: 100px 1fr auto;
+      display: flex;
       gap: 1rem;
       align-items: center;
       transition: transform 0.2s, box-shadow 0.2s;
@@ -383,7 +382,6 @@ import { marked } from 'marked';
       &.featured {
         border: 2px solid var(--featured-border, #ffc107);
         background: var(--featured-bg, linear-gradient(135deg, #fffbeb 0%, #fff 100%));
-        grid-template-columns: 140px 1fr auto;
         padding: 1.5rem;
       }
 
@@ -397,15 +395,29 @@ import { marked } from 'marked';
         font-weight: 600;
         padding: 0.25rem 0.75rem;
         border-radius: 12px;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        
+        .material-symbols-outlined {
+          font-size: 0.9rem;
+        }
       }
     }
 
     .product-image {
-      width: 100%;
+      width: 100px;
+      min-width: 100px;
       aspect-ratio: 1;
       border-radius: 8px;
       overflow: hidden;
       background: var(--background-color, #f0f0f0);
+      flex-shrink: 0;
+
+      .featured & {
+        width: 120px;
+        min-width: 120px;
+      }
 
       img {
         width: 100%;
@@ -416,12 +428,22 @@ import { marked } from 'marked';
 
     .product-info {
       min-width: 0;
+      flex: 1;
+      overflow: hidden;
 
       .product-name {
         font-size: 1rem;
         font-weight: 600;
         color: var(--text-color, #1a1a2e);
         margin: 0 0 0.5rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.3;
+        max-height: 2.6em;
+        word-break: break-word;
       }
 
       .product-description {
@@ -472,6 +494,7 @@ import { marked } from 'marked';
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
+      flex-shrink: 0;
     }
 
     .buy-button {
@@ -486,8 +509,10 @@ import { marked } from 'marked';
       border-radius: 8px;
       font-weight: 500;
       transition: opacity 0.2s, transform 0.2s;
-      min-width: 140px;
+      min-width: 130px;
+      max-width: 160px;
       text-align: center;
+      white-space: nowrap;
 
       &:hover {
         opacity: 0.9;
@@ -496,6 +521,13 @@ import { marked } from 'marked';
 
       &.best-price {
         background: var(--gradient-success, linear-gradient(135deg, #28a745 0%, #20c997 100%));
+      }
+
+      .store-name {
+        font-size: 0.85rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
       }
 
       &.compact {
@@ -534,24 +566,40 @@ import { marked } from 'marked';
 
     @media (max-width: 768px) {
       .product-card {
-        grid-template-columns: 80px 1fr;
+        flex-wrap: wrap;
         gap: 0.75rem;
+      }
 
-        &.featured {
-          grid-template-columns: 100px 1fr;
+      .product-image {
+        width: 80px;
+        min-width: 80px;
+
+        .featured & {
+          width: 100px;
+          min-width: 100px;
+        }
+      }
+
+      .product-info {
+        flex: 1;
+        min-width: calc(100% - 100px);
+
+        .product-name {
+          font-size: 0.95rem;
         }
       }
 
       .product-links {
-        grid-column: 1 / -1;
+        width: 100%;
         flex-direction: row;
         flex-wrap: wrap;
-        justify-content: center;
+        justify-content: stretch;
       }
 
       .buy-button {
         flex: 1;
         min-width: 100px;
+        max-width: none;
       }
     }
   `,
@@ -562,6 +610,7 @@ export class PostDetailComponent implements OnInit, OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly analytics = inject(AnalyticsService);
   private readonly blogTheme = inject(BlogThemeService);
+  private readonly seo = inject(SeoService);
 
   // Blog config from centralized service
   readonly blogSlug = this.blogTheme.blogSlug;
@@ -604,6 +653,10 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       next: (post) => {
         this.post.set(post);
         this.loading.set(false);
+        
+        // Apply SEO meta tags
+        this.applySeo(post);
+        
         // Track pageview
         this.analytics.trackPageview(this.blogSlug(), slug);
         // Carregar produtos do post
@@ -612,21 +665,93 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.error.set('O post que você procura não foi encontrado.');
         this.loading.set(false);
+        
+        // Set noindex for error pages
+        this.seo.updateMetaTags({
+          title: 'Post não encontrado',
+          noIndex: true
+        });
+        
         console.error(err);
       },
     });
+  }
+
+  private applySeo(post: PostResponse): void {
+    const imageUrl = post.featuredImageId 
+      ? this.getImageUrl(post.featuredImageId)
+      : undefined;
+    
+    const categories = post.categories?.map(c => c.name) || [];
+    
+    // Update meta tags
+    this.seo.updateMetaTags({
+      title: post.title,
+      description: post.excerpt || post.content?.substring(0, 160),
+      image: imageUrl,
+      type: 'article',
+      author: post.authorName,
+      publishedTime: post.publishedAt || undefined,
+      modifiedTime: post.updatedAt,
+      section: categories[0],
+      tags: categories,
+      canonicalUrl: `/post/${post.slug}`
+    });
+    
+    // Add Article schema (JSON-LD)
+    this.seo.clearSchemas();
+    this.seo.setArticleSchema({
+      title: post.title,
+      description: post.excerpt,
+      image: imageUrl,
+      author: post.authorName,
+      publishedAt: post.publishedAt || undefined,
+      updatedAt: post.updatedAt,
+      url: `/post/${post.slug}`
+    });
+    
+    // Add Breadcrumb schema
+    this.seo.setBreadcrumbSchema([
+      { name: 'Início', url: '/' },
+      ...(categories[0] ? [{ name: categories[0] }] : []),
+      { name: post.title }
+    ]);
   }
 
   loadPostProducts(postSlug: string): void {
     this.publicApi.getPostProducts(this.blogSlug(), postSlug).subscribe({
       next: (products) => {
         this.products.set(products);
+        // Add product schemas for SEO
+        this.applyProductsSchema(products);
       },
       error: (err) => {
         console.error('Erro ao carregar produtos:', err);
         this.products.set([]);
       },
     });
+  }
+
+  private applyProductsSchema(products: PostProductResponse[]): void {
+    // Add schema for featured products (most important for SEO)
+    const featuredProducts = products.filter(p => p.featured);
+    
+    for (const product of featuredProducts.slice(0, 3)) {
+      const bestLink = product.links?.find(l => l.isBestPrice && l.active) 
+        || product.links?.find(l => l.active);
+      
+      this.seo.setProductSchema({
+        name: product.customTitle || product.name,
+        description: product.customDescription || product.description,
+        image: this.getProductImageUrl(product) || undefined,
+        brand: product.brand,
+        price: bestLink?.price,
+        currency: 'BRL',
+        url: bestLink?.affiliateUrl,
+        rating: product.rating,
+        reviewCount: product.reviewCount
+      });
+    }
   }
 
   getImageUrl(fileId: string): string {
@@ -654,5 +779,6 @@ export class PostDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.analytics.reset();
+    this.seo.clearSchemas();
   }
 }

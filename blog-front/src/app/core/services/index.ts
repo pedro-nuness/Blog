@@ -6,3 +6,4 @@ export * from './analytics.service';
 export * from './theme.service';
 export * from './domain.service';
 export * from './blog-theme.service';
+export * from './seo.service';

@@ -13,16 +13,106 @@ const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * API endpoint for generating dynamic sitemap.xml
+ * Fetches posts from the backend API and generates a sitemap
  */
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const host = req.get('host') || 'localhost';
+    const protocol = req.protocol || 'https';
+    const baseUrl = `${protocol}://${host}`;
+    const apiUrl = process.env['API_URL'] || 'http://localhost:8080';
+    
+    // Fetch posts from the API
+    const blogDomain = req.get('X-Blog-Domain') || host;
+    const response = await fetch(`${apiUrl}/api/v1/posts?size=1000`, {
+      headers: {
+        'X-Blog-Domain': blogDomain
+      }
+    });
+    
+    let posts: { slug: string; updatedAt: string }[] = [];
+    if (response.ok) {
+      const data = await response.json();
+      posts = data.content || [];
+    }
+    
+    // Generate sitemap XML
+    const sitemap = generateSitemap(baseUrl, posts);
+    
+    res.set('Content-Type', 'application/xml');
+    res.set('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+    res.send(sitemap);
+  } catch (error) {
+    console.error('Error generating sitemap:', error);
+    // Return a basic sitemap on error
+    const host = req.get('host') || 'localhost';
+    const protocol = req.protocol || 'https';
+    const baseUrl = `${protocol}://${host}`;
+    res.set('Content-Type', 'application/xml');
+    res.send(generateSitemap(baseUrl, []));
+  }
+});
+
+function generateSitemap(baseUrl: string, posts: { slug: string; updatedAt: string }[]): string {
+  const today = new Date().toISOString().split('T')[0];
+  
+  let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  
+  <!-- Homepage -->
+  <url>
+    <loc>${baseUrl}/</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  
+  <!-- Static pages -->
+  <url>
+    <loc>${baseUrl}/sobre</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>${baseUrl}/contato</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>${baseUrl}/buscar</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+`;
+
+  // Add posts
+  for (const post of posts) {
+    const lastmod = post.updatedAt 
+      ? new Date(post.updatedAt).toISOString().split('T')[0] 
+      : today;
+    
+    xml += `
+  <url>
+    <loc>${baseUrl}/post/${post.slug}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>`;
+  }
+
+  xml += `
+</urlset>`;
+
+  return xml;
+}
 
 /**
  * Serve static files from /browser
