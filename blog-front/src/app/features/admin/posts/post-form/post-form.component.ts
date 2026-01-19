@@ -347,6 +347,17 @@ const code = 'exemplo';
                   placeholder="Descrição para SEO"
                 ></textarea>
               </div>
+
+              <div class="form-group">
+                <label for="metaKeywords">Keywords</label>
+                <input
+                  type="text"
+                  id="metaKeywords"
+                  formControlName="metaKeywords"
+                  placeholder="Palavras-chave separadas por vírgula"
+                />
+                <small class="form-hint">Ex: tecnologia, programação, angular</small>
+              </div>
             </div>
 
             <div class="form-card">
@@ -1357,6 +1368,7 @@ export class PostFormComponent implements OnInit {
     publishedAt: [''],
     metaTitle: [''],
     metaDescription: [''],
+    metaKeywords: [''],
     featuredImageId: [''],
   });
 
@@ -1466,6 +1478,9 @@ export class PostFormComponent implements OnInit {
           publishedAt: post.publishedAt ? this.formatDateForInput(post.publishedAt) : '',
           metaTitle: post.seoMetadata?.['title'] || '',
           metaDescription: post.seoMetadata?.['description'] || '',
+          metaKeywords: Array.isArray(post.seoMetadata?.['keywords']) 
+            ? post.seoMetadata['keywords'].join(', ') 
+            : (post.seoMetadata?.['keywords'] || ''),
           featuredImageId: post.featuredImageId || '',
         });
 
@@ -1647,6 +1662,12 @@ export class PostFormComponent implements OnInit {
     const seoMetadata: Record<string, unknown> = {};
     if (formValue.metaTitle) seoMetadata['title'] = formValue.metaTitle;
     if (formValue.metaDescription) seoMetadata['description'] = formValue.metaDescription;
+    if (formValue.metaKeywords) {
+      seoMetadata['keywords'] = formValue.metaKeywords
+        .split(',')
+        .map((k: string) => k.trim())
+        .filter((k: string) => k.length > 0);
+    }
 
     if (this.isEditing()) {
       const request: UpdatePostRequest = {

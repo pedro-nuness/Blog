@@ -684,11 +684,22 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     
     const categories = post.categories?.map(c => c.name) || [];
     
+    // Extract SEO metadata from post (configured in admin panel)
+    const seoMeta = post.seoMetadata || {};
+    const metaTitle = seoMeta['metaTitle'] as string || seoMeta['title'] as string;
+    const metaDescription = seoMeta['metaDescription'] as string || seoMeta['description'] as string;
+    const metaKeywords = seoMeta['keywords'] as string[] || [];
+    const ogImage = seoMeta['ogImage'] as string;
+    
+    // Combine post keywords with categories for better SEO
+    const allKeywords = [...metaKeywords, ...categories];
+    
     // Update meta tags
     this.seo.updateMetaTags({
-      title: post.title,
-      description: post.excerpt || post.content?.substring(0, 160),
-      image: imageUrl,
+      title: metaTitle || post.title,
+      description: metaDescription || post.excerpt || post.content?.substring(0, 160),
+      keywords: allKeywords.length > 0 ? allKeywords : undefined,
+      image: ogImage || imageUrl,
       type: 'article',
       author: post.authorName,
       publishedTime: post.publishedAt || undefined,
@@ -701,9 +712,9 @@ export class PostDetailComponent implements OnInit, OnDestroy {
     // Add Article schema (JSON-LD)
     this.seo.clearSchemas();
     this.seo.setArticleSchema({
-      title: post.title,
-      description: post.excerpt,
-      image: imageUrl,
+      title: metaTitle || post.title,
+      description: metaDescription || post.excerpt,
+      image: ogImage || imageUrl,
       author: post.authorName,
       publishedAt: post.publishedAt || undefined,
       updatedAt: post.updatedAt,
