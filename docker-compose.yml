@@ -88,6 +88,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      # API URL for SSR - points directly to backend (nginx depends on frontend, not available at startup)
+      API_URL: http://backend:8080
     depends_on:
       backend:
         condition: service_healthy

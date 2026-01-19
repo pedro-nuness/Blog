@@ -742,14 +742,14 @@ export class PostDetailComponent implements OnInit, OnDestroy {
       
       this.seo.setProductSchema({
         name: product.customTitle || product.name,
-        description: product.customDescription || product.description,
+        description: (product.customDescription || product.description) ?? undefined,
         image: this.getProductImageUrl(product) || undefined,
-        brand: product.brand,
-        price: bestLink?.price,
+        brand: product.brand ?? undefined,
+        price: bestLink?.price ?? undefined,
         currency: 'BRL',
         url: bestLink?.affiliateUrl,
-        rating: product.rating,
-        reviewCount: product.reviewCount
+        rating: product.rating ?? undefined,
+        reviewCount: product.reviewCount ?? undefined
       });
     }
   }

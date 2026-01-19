@@ -1049,7 +1049,7 @@ export class SearchComponent implements OnInit {
     });
     
     // Breadcrumb schema
-    const breadcrumbs = [{ name: 'In\u00edcio', url: '/' }];
+    const breadcrumbs: Array<{ name: string; url?: string }> = [{ name: 'In\u00edcio', url: '/' }];
     if (category) {
       breadcrumbs.push({ name: category.name });
     } else {

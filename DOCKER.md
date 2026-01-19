@@ -179,9 +179,8 @@ Blog/
 └── blog-front/
     ├── Dockerfile            # Dockerfile do Frontend
     └── src/environments/
-        ├── environment.ts        # Ambiente padrão
-        ├── environment.prod.ts   # Ambiente produção
-        └── environment.local.ts  # Ambiente local (sem resolução de domínio)
+        ├── environment.ts        # Ambiente desenvolvimento (localhost, sem resolução de domínio)
+        └── environment.prod.ts   # Ambiente produção (URLs relativas, resolução de domínio)
 ```
 
 ## Diferenças: Local vs Produção
@@ -192,7 +191,7 @@ Blog/
 | Resolução por Domínio | ❌ Usa `defaultBlogSlug` | ✅ Resolve por domínio/subdomínio |
 | Certificados | ❌ Não | ✅ Let's Encrypt |
 | Nginx Config | `nginx.local.conf` | `nginx.conf` |
-| Frontend Build | `--configuration=local` | `--configuration=production` |
+| Frontend Build | `--configuration=production` | `--configuration=production` |
 | CORS | `*` (permissivo) | Origem específica |
 
 ## Configuração

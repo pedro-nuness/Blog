@@ -1,5 +1,5 @@
 import { Injectable, inject, PLATFORM_ID, signal, computed } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
@@ -31,9 +31,25 @@ export class BlogThemeService {
   private readonly titleService = inject(Title);
   private readonly document = inject(DOCUMENT);
 
-  // API URLs
-  private readonly domainApiUrl = `${environment.apiUrl}/api/v1`;
-  private readonly legacyApiUrl = `${environment.apiUrl}/api/public/v1`;
+  /**
+   * Get the appropriate API base URL depending on platform (browser vs server)
+   * On server (SSR), uses ssrApiUrl to reach backend via Docker network
+   * On browser, uses apiUrl for external access
+   */
+  private get apiBaseUrl(): string {
+    return isPlatformServer(this.platformId)
+      ? (environment.ssrApiUrl || environment.apiUrl)
+      : environment.apiUrl;
+  }
+
+  // API URLs (computed from platform-aware base)
+  private get domainApiUrl(): string {
+    return `${this.apiBaseUrl}/api/v1`;
+  }
+  
+  private get legacyApiUrl(): string {
+    return `${this.apiBaseUrl}/api/public/v1`;
+  }
 
   // State
   private readonly _blogConfig = new BehaviorSubject<BlogConfigResponse | null>(null);

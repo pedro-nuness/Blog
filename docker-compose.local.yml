@@ -94,12 +94,12 @@ services:
     build:
       context: ./blog-front
       dockerfile: Dockerfile
-      args:
-        - ENVIRONMENT=local
     container_name: blog-frontend
     restart: unless-stopped
     environment:
       NODE_ENV: development
+      # API URL for SSR - points directly to backend (nginx depends on frontend, not available at startup)
+      API_URL: http://backend:8080
     ports:
       - "4000:4000"
     depends_on:

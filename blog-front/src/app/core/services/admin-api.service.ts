@@ -1,5 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { isPlatformServer } from '@angular/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
@@ -38,7 +39,14 @@ import { environment } from '../../../environments/environment';
 })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = `${environment.apiUrl}/api/admin/v1`;
+  private readonly platformId = inject(PLATFORM_ID);
+  
+  private get baseUrl(): string {
+    const apiBase = isPlatformServer(this.platformId)
+      ? (environment.ssrApiUrl || environment.apiUrl)
+      : environment.apiUrl;
+    return `${apiBase}/api/admin/v1`;
+  }
 
   // ============ BLOGS ============
   getBlogs(): Observable<BlogResponse[]> {

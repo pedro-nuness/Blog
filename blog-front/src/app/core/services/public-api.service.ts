@@ -1,5 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { isPlatformServer } from '@angular/common';
 import { Observable } from 'rxjs';
 import {
   BlogConfigResponse,
@@ -20,11 +21,31 @@ import { DomainService } from './domain.service';
 export class PublicApiService {
   private readonly http = inject(HttpClient);
   private readonly domainService = inject(DomainService);
-  private readonly baseUrl = `${environment.apiUrl}/api/public/v1`;
-  private readonly publicV1Url = `${environment.apiUrl}/api/v1`;
+  private readonly platformId = inject(PLATFORM_ID);
+  
+  /**
+   * Get the appropriate API base URL depending on platform (browser vs server)
+   * On server (SSR), uses ssrApiUrl to reach backend via Docker network
+   * On browser, uses apiUrl for external access
+   */
+  private get apiBaseUrl(): string {
+    return isPlatformServer(this.platformId) 
+      ? (environment.ssrApiUrl || environment.apiUrl)
+      : environment.apiUrl;
+  }
+  
+  private get baseUrl(): string {
+    return `${this.apiBaseUrl}/api/public/v1`;
+  }
+  
+  private get publicV1Url(): string {
+    return `${this.apiBaseUrl}/api/v1`;
+  }
   
   // New domain-based API URL (resolves blog from X-Blog-Domain header)
-  private readonly domainApiUrl = `${environment.apiUrl}/api/v1`;
+  private get domainApiUrl(): string {
+    return `${this.apiBaseUrl}/api/v1`;
+  }
 
   /**
    * Get current blog slug from domain service
