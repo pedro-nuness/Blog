@@ -512,6 +512,35 @@ INSERT INTO variables (key, value, scope, blog_id, description, is_system)
 SELECT '--nav-link-hover', 'var(--primary-color)', 'GLOBAL', NULL, 'Cor dos links de navegação ao hover', TRUE
 WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = '--nav-link-hover' AND blog_id IS NULL);
 
+-- SEO Variables
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_keywords', '', 'GLOBAL', NULL, 'Palavras-chave para SEO (separadas por vírgula). Ex: blog, dicas, reviews, produtos', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_keywords' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_description', '', 'GLOBAL', NULL, 'Descrição do site para mecanismos de busca (máx 160 caracteres)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_description' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_author', '', 'GLOBAL', NULL, 'Nome do autor padrão para meta tags', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_author' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_og_image', '', 'GLOBAL', NULL, 'URL da imagem padrão para compartilhamento em redes sociais (Open Graph)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_og_image' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_logo', '', 'GLOBAL', NULL, 'URL da logo para resultados de busca do Google (recomendado: 112x112px, formato quadrado)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_logo' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_twitter_handle', '', 'GLOBAL', NULL, 'Handle do Twitter para meta tags (ex: @meublog)', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_twitter_handle' AND blog_id IS NULL);
+
+INSERT INTO variables (key, value, scope, blog_id, description, is_system) 
+SELECT 'seo_google_site_verification', '', 'GLOBAL', NULL, 'Código de verificação do Google Search Console', TRUE
+WHERE NOT EXISTS (SELECT 1 FROM variables WHERE key = 'seo_google_site_verification' AND blog_id IS NULL);
+
 -- ============================================
 -- PUBLIC_FILES TABLE
 -- ============================================
@@ -710,30 +739,10 @@ INSERT INTO flyway_schema_history (installed_rank, version, description, type, s
 SELECT 1, '1', 'Initial Schema', 'BASELINE', '<< Flyway Baseline >>', NULL, 'init-db', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE installed_rank = 1);
 
--- Mark V2 as applied (Seed Data is included in init-db.sql)
+-- Mark V2 as applied (SEO Variables is included in init-db.sql)
 INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
-SELECT 2, '2', 'Seed Data', 'SQL', 'V2__Seed_Data.sql', NULL, 'init-db', 0, TRUE
+SELECT 2, '2', 'Add SEO Variables', 'SQL', 'V2__Add_SEO_Variables.sql', NULL, 'init-db', 0, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '2');
-
--- Mark V3 as applied (System Variables is included in init-db.sql)
-INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
-SELECT 3, '3', 'System Variables', 'SQL', 'V3__System_Variables.sql', NULL, 'init-db', 0, TRUE
-WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '3');
-
--- Mark V4 as applied (Categories and Contact is included in init-db.sql)
-INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
-SELECT 4, '4', 'Add Categories And Contact', 'SQL', 'V4__Add_Categories_And_Contact.sql', NULL, 'init-db', 0, TRUE
-WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '4');
-
--- Mark V5 as applied (Product Categories is included in init-db.sql)
-INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
-SELECT 5, '5', 'Add Product Categories', 'SQL', 'V5__Add_Product_Categories.sql', NULL, 'init-db', 0, TRUE
-WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '5');
-
--- Mark V6 as applied (Remove Product Category Column is included in init-db.sql)
-INSERT INTO flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)
-SELECT 6, '6', 'Remove Product Category Column', 'SQL', 'V6__Remove_Product_Category_Column.sql', NULL, 'init-db', 0, TRUE
-WHERE NOT EXISTS (SELECT 1 FROM flyway_schema_history WHERE version = '6');
 
 -- ============================================
 -- CATEGORIES TABLE

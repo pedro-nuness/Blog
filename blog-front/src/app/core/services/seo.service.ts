@@ -94,6 +94,22 @@ export interface ProductSchema {
   };
 }
 
+export interface OrganizationSchema {
+  '@context': string;
+  '@type': string;
+  name: string;
+  url: string;
+  logo?: string;
+  description?: string;
+  sameAs?: string[];
+  contactPoint?: {
+    '@type': string;
+    telephone?: string;
+    email?: string;
+    contactType: string;
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -108,6 +124,7 @@ export class SeoService {
   private schemaScripts: HTMLScriptElement[] = [];
   private defaultTitle = 'Blog';
   private defaultDescription = '';
+  private defaultKeywords: string[] = [];
   private baseUrl = '';
 
   /**
@@ -120,6 +137,13 @@ export class SeoService {
     this.defaultTitle = blogName || 'Blog';
     this.defaultDescription = variables['seo_description'] || variables['hero_subtitle'] || '';
     this.baseUrl = variables['base_url'] || (isPlatformBrowser(this.platformId) ? window.location.origin : '');
+    
+    // Parse keywords from blog variables (comma-separated)
+    const keywordsString = variables['seo_keywords'] || '';
+    this.defaultKeywords = keywordsString
+      .split(',')
+      .map((k: string) => k.trim())
+      .filter((k: string) => k.length > 0);
   }
 
   /**
@@ -141,8 +165,15 @@ export class SeoService {
     this.title.setTitle(fullTitle);
     this.updateTag('description', description);
     
-    if (config.keywords && config.keywords.length > 0) {
-      this.updateTag('keywords', config.keywords.join(', '));
+    // Merge config keywords with default blog keywords
+    const allKeywords = [
+      ...(config.keywords || []),
+      ...this.defaultKeywords
+    ];
+    // Remove duplicates and empty strings
+    const uniqueKeywords = [...new Set(allKeywords)].filter(k => k.length > 0);
+    if (uniqueKeywords.length > 0) {
+      this.updateTag('keywords', uniqueKeywords.join(', '));
     }
 
     // Robots
@@ -199,6 +230,15 @@ export class SeoService {
         });
       }
     }
+  }
+
+  /**
+   * Get default keywords configured for the blog.
+   * These are automatically included in all pages via updateMetaTags.
+   */
+  getDefaultKeywords(): string[] {
+    this.initialize();
+    return [...this.defaultKeywords];
   }
 
   /**
@@ -286,6 +326,62 @@ export class SeoService {
         'query-input': 'required name=search_term_string',
       },
     };
+
+    this.addJsonLd(schema);
+    
+    // Also add Organization schema for logo in search results
+    this.setOrganizationSchema();
+  }
+
+  /**
+   * Add Organization structured data for logo in Google search results.
+   * This is what Google uses to display your logo in search results.
+   * Configure the logo via the 'seo_logo' variable (recommended: 112x112px square).
+   */
+  setOrganizationSchema(): void {
+    this.initialize();
+    const variables = this.blogTheme.variables();
+    
+    // Get logo URL from variables (priority: seo_logo > seo_og_image > --logo-url)
+    const logoUrl = variables['seo_logo'] || variables['seo_og_image'] || variables['--logo-url'] || '';
+    
+    const schema: OrganizationSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: this.defaultTitle,
+      url: this.baseUrl,
+      description: this.defaultDescription,
+    };
+
+    // Add logo if configured
+    if (logoUrl) {
+      schema.logo = this.getAbsoluteUrl(logoUrl);
+    }
+
+    // Add social media links
+    const socialLinks: string[] = [];
+    const socialVars = ['--social-facebook', '--social-instagram', '--social-twitter', '--social-youtube', '--social-tiktok', '--social-pinterest'];
+    socialVars.forEach(key => {
+      const url = variables[key];
+      if (url && url.trim()) {
+        socialLinks.push(url.trim());
+      }
+    });
+    if (socialLinks.length > 0) {
+      schema.sameAs = socialLinks;
+    }
+
+    // Add contact info if available
+    const contactEmail = variables['--contact-email'];
+    const contactPhone = variables['--contact-phone'];
+    if (contactEmail || contactPhone) {
+      schema.contactPoint = {
+        '@type': 'ContactPoint',
+        contactType: 'customer service',
+        ...(contactEmail && { email: contactEmail }),
+        ...(contactPhone && { telephone: contactPhone }),
+      };
+    }
 
     this.addJsonLd(schema);
   }
