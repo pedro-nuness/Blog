@@ -1,5 +1,6 @@
-import { Injectable, inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser, DOCUMENT } from '@angular/common';
+import { Injectable, inject, PLATFORM_ID, Optional, Inject } from '@angular/core';
+import { isPlatformBrowser, isPlatformServer, DOCUMENT } from '@angular/common';
+import { REQUEST } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { BlogThemeService } from './blog-theme.service';
@@ -127,6 +128,10 @@ export class SeoService {
   private defaultKeywords: string[] = [];
   private baseUrl = '';
 
+  constructor(
+    @Optional() @Inject(REQUEST) private request: Request | null
+  ) {}
+
   /**
    * Initialize SEO service with blog configuration
    */
@@ -136,7 +141,12 @@ export class SeoService {
     
     this.defaultTitle = blogName || 'Blog';
     this.defaultDescription = variables['seo_description'] || variables['hero_subtitle'] || '';
-    this.baseUrl = variables['base_url'] || (isPlatformBrowser(this.platformId) ? window.location.origin : '');
+    
+    // Determine base URL:
+    // 1. From blog variables (base_url)
+    // 2. From SSR request headers (x-blog-domain, x-forwarded-host, host)
+    // 3. From browser window.location.origin
+    this.baseUrl = this.resolveBaseUrl(variables);
     
     // Parse keywords from blog variables (comma-separated)
     const keywordsString = variables['seo_keywords'] || '';
@@ -486,6 +496,42 @@ export class SeoService {
   }
 
   // Private methods
+
+  /**
+   * Resolve the base URL for absolute URLs in SEO tags.
+   * Priority:
+   * 1. Blog variables (base_url)
+   * 2. SSR request headers (x-blog-domain, x-forwarded-host, host)
+   * 3. Browser window.location.origin
+   */
+  private resolveBaseUrl(variables: Record<string, string>): string {
+    // 1. Check blog variables first
+    if (variables['base_url']) {
+      return variables['base_url'];
+    }
+
+    // 2. On SSR, extract from request headers (set by nginx)
+    if (isPlatformServer(this.platformId) && this.request) {
+      const headers = this.request.headers;
+      const domain = headers.get('x-blog-domain') 
+        || headers.get('x-forwarded-host') 
+        || headers.get('host');
+      
+      if (domain) {
+        // Use https:// by default for production
+        const protocol = headers.get('x-forwarded-proto') || 'https';
+        return `${protocol}://${domain}`;
+      }
+    }
+
+    // 3. On browser, use window.location.origin
+    if (isPlatformBrowser(this.platformId)) {
+      return window.location.origin;
+    }
+
+    // Fallback: empty string (relative URLs)
+    return '';
+  }
 
   private updateTag(name: string, content: string): void {
     this.meta.updateTag({ name, content });
