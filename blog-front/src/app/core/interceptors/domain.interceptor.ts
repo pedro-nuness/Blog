@@ -1,6 +1,6 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { inject, PLATFORM_ID, REQUEST } from '@angular/core';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -11,6 +11,8 @@ import { environment } from '../../../environments/environment';
  * 
  * In production mode (useDomainResolution = true):
  *   - Sends X-Blog-Domain header for backend to resolve the blog
+ *   - On server (SSR): extracts domain from the original request
+ *   - On browser: uses window.location.hostname
  */
 export const domainInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
@@ -35,6 +37,14 @@ export const domainInterceptor: HttpInterceptorFn = (req, next) => {
   
   if (isPlatformBrowser(platformId)) {
     domain = window.location.hostname;
+  } else if (isPlatformServer(platformId)) {
+    // On server (SSR), get domain from the original request
+    const request = inject(REQUEST, { optional: true });
+    if (request) {
+      // REQUEST is a Web API Request object
+      const url = new URL(request.url);
+      domain = url.hostname;
+    }
   }
 
   // Clone request with the domain header
