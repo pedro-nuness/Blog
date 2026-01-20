@@ -1,4 +1,4 @@
-import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { Injectable, PLATFORM_ID, REQUEST, inject } from '@angular/core';
 import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { environment } from '../../../environments/environment';
 
@@ -14,6 +14,7 @@ import { environment } from '../../../environments/environment';
 })
 export class DomainService {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly request = inject(REQUEST, { optional: true });
   private cachedDomain: string | null = null;
   private cachedSlug: string | null = null;
 
@@ -34,9 +35,22 @@ export class DomainService {
 
     if (isPlatformBrowser(this.platformId)) {
       this.cachedDomain = window.location.hostname;
+    } else if (isPlatformServer(this.platformId) && this.request) {
+      // In SSR, get domain from request headers set by nginx
+      const blogDomain = this.request.headers.get('x-blog-domain');
+      const forwardedHost = this.request.headers.get('x-forwarded-host');
+      const hostHeader = this.request.headers.get('host');
+      
+      let domain = blogDomain || forwardedHost || hostHeader || 'localhost';
+      
+      // Remove port if present
+      if (domain.includes(':')) {
+        domain = domain.split(':')[0];
+      }
+      
+      this.cachedDomain = domain;
     } else {
-      // In SSR, we'll get it from the request - default for now
-      this.cachedDomain = 'guia-smart.com';
+      this.cachedDomain = 'localhost';
     }
 
     return this.cachedDomain;

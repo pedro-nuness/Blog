@@ -11,7 +11,7 @@ import { environment } from '../../../environments/environment';
  * 
  * In production mode (useDomainResolution = true):
  *   - Sends X-Blog-Domain header for backend to resolve the blog
- *   - On server (SSR): extracts domain from the original request
+ *   - On server (SSR): extracts domain from X-Blog-Domain or X-Forwarded-Host headers
  *   - On browser: uses window.location.hostname
  */
 export const domainInterceptor: HttpInterceptorFn = (req, next) => {
@@ -38,12 +38,21 @@ export const domainInterceptor: HttpInterceptorFn = (req, next) => {
   if (isPlatformBrowser(platformId)) {
     domain = window.location.hostname;
   } else if (isPlatformServer(platformId)) {
-    // On server (SSR), get domain from the original request
+    // On server (SSR), get domain from the original request headers set by nginx
     const request = inject(REQUEST, { optional: true });
     if (request) {
-      // REQUEST is a Web API Request object
-      const url = new URL(request.url);
-      domain = url.hostname;
+      // Check for headers that nginx passes with the original host
+      // Priority: X-Blog-Domain > X-Forwarded-Host > Host header
+      const blogDomain = request.headers.get('x-blog-domain');
+      const forwardedHost = request.headers.get('x-forwarded-host');
+      const hostHeader = request.headers.get('host');
+      
+      domain = blogDomain || forwardedHost || hostHeader || 'localhost';
+      
+      // Remove port if present (e.g., "localhost:4000" -> "localhost")
+      if (domain.includes(':')) {
+        domain = domain.split(':')[0];
+      }
     }
   }
 
