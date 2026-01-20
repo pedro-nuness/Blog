@@ -18,8 +18,9 @@ const angularApp = new AngularNodeAppEngine();
  */
 app.get('/sitemap.xml', async (req, res) => {
   try {
-    const host = req.get('host') || 'localhost';
-    const protocol = req.protocol || 'https';
+    const host = req.get('X-Blog-Domain') || req.get('X-Forwarded-Host') || req.get('host') || 'localhost';
+    // Use X-Forwarded-Proto from nginx, default to https for production
+    const protocol = req.get('X-Forwarded-Proto') || 'https';
     const baseUrl = `${protocol}://${host}`;
     const apiUrl = process.env['API_URL'] || 'http://backend:8080';
     
@@ -46,8 +47,8 @@ app.get('/sitemap.xml', async (req, res) => {
   } catch (error) {
     console.error('Error generating sitemap:', error);
     // Return a basic sitemap on error
-    const host = req.get('host') || 'localhost';
-    const protocol = req.protocol || 'https';
+    const host = req.get('X-Blog-Domain') || req.get('X-Forwarded-Host') || req.get('host') || 'localhost';
+    const protocol = req.get('X-Forwarded-Proto') || 'https';
     const baseUrl = `${protocol}://${host}`;
     res.set('Content-Type', 'application/xml');
     res.send(generateSitemap(baseUrl, []));
