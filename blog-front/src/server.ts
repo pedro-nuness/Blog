@@ -21,10 +21,10 @@ app.get('/sitemap.xml', async (req, res) => {
     const host = req.get('host') || 'localhost';
     const protocol = req.protocol || 'https';
     const baseUrl = `${protocol}://${host}`;
-    const apiUrl = process.env['API_URL'] || 'http://localhost:8080';
+    const apiUrl = process.env['API_URL'] || 'http://backend:8080';
     
-    // Fetch posts from the API
-    const blogDomain = req.get('X-Blog-Domain') || host;
+    // Fetch posts from the API - use X-Blog-Domain header from nginx or fallback to host
+    const blogDomain = req.get('X-Blog-Domain') || req.get('X-Forwarded-Host') || host;
     const response = await fetch(`${apiUrl}/api/v1/posts?size=1000`, {
       headers: {
         'X-Blog-Domain': blogDomain
@@ -113,6 +113,14 @@ function generateSitemap(baseUrl: string, posts: { slug: string; updatedAt: stri
 
   return xml;
 }
+
+/**
+ * Health check endpoint for Docker/Kubernetes
+ * Returns 200 OK without triggering SSR
+ */
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'healthy', timestamp: new Date().toISOString() });
+});
 
 /**
  * Serve static files from /browser
