@@ -40,6 +40,10 @@ export const domainInterceptor: HttpInterceptorFn = (req, next) => {
   } else if (isPlatformServer(platformId)) {
     // On server (SSR), get domain from the original request headers set by nginx
     const request = inject(REQUEST, { optional: true });
+    
+    // Debug: Log what we're getting
+    console.log('[SSR Domain Debug] REQUEST available:', !!request);
+    
     if (request) {
       // Check for headers that nginx passes with the original host
       // Priority: X-Blog-Domain > X-Forwarded-Host > Host header
@@ -47,12 +51,21 @@ export const domainInterceptor: HttpInterceptorFn = (req, next) => {
       const forwardedHost = request.headers.get('x-forwarded-host');
       const hostHeader = request.headers.get('host');
       
+      console.log('[SSR Domain Debug] Headers:', {
+        'x-blog-domain': blogDomain,
+        'x-forwarded-host': forwardedHost,
+        'host': hostHeader,
+        'url': request.url
+      });
+      
       domain = blogDomain || forwardedHost || hostHeader || 'localhost';
       
       // Remove port if present (e.g., "localhost:4000" -> "localhost")
       if (domain.includes(':')) {
         domain = domain.split(':')[0];
       }
+      
+      console.log('[SSR Domain Debug] Final domain:', domain);
     }
   }
 
